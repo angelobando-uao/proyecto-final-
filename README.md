@@ -53,6 +53,19 @@ Carga el modelo entrenado de `marketing_ai_bundle/` y muestra la probabilidad de
 - Para generar un enlace público: `GRADIO_SHARE=1` (requiere internet).
 - Para fijar host/puerto: `GRADIO_SERVER_NAME` y `GRADIO_SERVER_PORT`.
 
+#### Diagnóstico de sitio web o canal social
+La misma interfaz incluye una sección para pegar la **URL de una página o perfil social**.
+El sistema descarga el contenido y calcula señales reales de marketing digital
+(SEO, mobile y rendimiento, conversión, analítica/tracking, presencia social) para
+generar un **puntaje 0–100 y recomendaciones priorizadas**.
+
+- Es una auditoría heurística **independiente** del modelo de conversión tabular.
+- Funciona con páginas HTML públicas; redes sociales (Instagram, TikTok, etc.) suelen
+  exponer poco contenido sin JavaScript/login, por lo que sus métricas profundas
+  requieren su API oficial. El sistema lo advierte en el resultado.
+- Por seguridad se rechazan esquemas no http(s) y direcciones locales/privadas.
+
+
 ## Makefile (Windows/Git Bash)
 - `make install`
 - `make audit`
