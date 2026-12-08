@@ -1,58 +1,110 @@
+import os
+
+# Silenciar mensajes informativos de TensorFlow y oneDNN
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
+os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
+
 import joblib
 import pandas as pd
 import tensorflow as tf
 import gradio as gr
 
-# 1. CARGAR ARTEFACTOS ENTRENADOS (Solo ocurre una vez al arrancar)
-preprocessor = joblib.load('marketing_ai_bundle/preprocessor.joblib')
-model = tf.keras.models.load_model('marketing_ai_bundle/marketing_dl_model.keras')
+# 1. CARGAR ARTEFACTOS (Soporta .h5 o .keras automáticamente)
+BUNDLE_DIR = 'marketing_ai_bundle'
+preprocessor = joblib.load(os.path.join(BUNDLE_DIR, 'preprocessor.joblib'))
 
-# 2. FUNCIÓN DE INFERENCIA Y SIMULACIÓN
+ruta_h5 = os.path.join(BUNDLE_DIR, 'marketing_dl_model.h5')
+ruta_keras = os.path.join(BUNDLE_DIR, 'marketing_dl_model.keras')
+model = tf.keras.models.load_model(ruta_h5 if os.path.exists(ruta_h5) else ruta_keras)
+
+# Extraer dinámicamente las columnas exactas que espera el preprocesador
+COLUMNAS_ESPERADAS = list(preprocessor.feature_names_in_)
+
+# 2. FUNCIÓN DE INFERENCIA CON MANEJO DE ERRORES Y PANEL VISUAL
 def simular_campana(
     age, gender, income, campaign_channel, campaign_type,
     ad_spend, ctr, conversion_rate, website_visits, pages_per_visit,
     time_on_site, social_shares, email_opens, email_clicks,
     previous_purchases, loyalty_points
 ):
-    # Construir DataFrame con la estructura exacta esperada por el Pipeline
-    datos_entrada = pd.DataFrame([{
-        'Age': age,
-        'Gender': gender,
-        'Income': income,
-        'CampaignChannel': campaign_channel,
-        'CampaignType': campaign_type,
-        'AdSpend': ad_spend,
-        'ClickThroughRate': ctr,
-        'ConversionRate': conversion_rate,
-        'WebsiteVisits': website_visits,
-        'PagesPerVisit': pages_per_visit,
-        'TimeOnSite': time_on_site,
-        'SocialShares': social_shares,
-        'EmailOpens': email_opens,
-        'EmailClicks': email_clicks,
-        'PreviousPurchases': previous_purchases,
-        'LoyaltyPoints': loyalty_points
-    }])
+    try:
+        # Mapa completo de valores ingresados
+        mapa_valores = {
+            'Age': age,
+            'Gender': gender,
+            'Income': income,
+            'CampaignChannel': campaign_channel,
+            'CampaignType': campaign_type,
+            'AdSpend': ad_spend,
+            'ClickThroughRate': ctr,
+            'ConversionRate': conversion_rate,
+            'WebsiteVisits': website_visits,
+            'PagesPerVisit': pages_per_visit,
+            'TimeOnSite': time_on_site,
+            'SocialShares': social_shares,
+            'EmailOpens': email_opens,
+            'EmailClicks': email_clicks,
+            'PreviousPurchases': previous_purchases,
+            'LoyaltyPoints': loyalty_points
+        }
 
-    # Preprocesar y predecir con la red neuronal
-    X_proc = preprocessor.transform(datos_entrada)
-    probabilidad = float(model.predict(X_proc, verbose=0)[0][0])
-    porcentaje = round(probabilidad * 100, 2)
+        # Construir el DataFrame respetando exactamente el orden y columnas del entrenamiento
+        fila = {col: mapa_valores.get(col, 0) for col in COLUMNAS_ESPERADAS}
+        datos_entrada = pd.DataFrame([fila])
 
-    # Lógica de recomendación estratégica
-    if porcentaje >= 75:
-        veredicto = f"🟢 ALTA PROBABILIDAD DE CONVERSIÓN ({porcentaje}%)\nRecomendación: Escalar presupuesto en este segmento."
-    elif porcentaje >= 45:
-        veredicto = f"🟡 PROBABILIDAD MODERADA ({porcentaje}%)\nRecomendación: Optimizar creatividades o ajustar puja antes de escalar."
-    else:
-        veredicto = f"🔴 BAJA PROBABILIDAD ({porcentaje}%)\nRecomendación: Pausar o reorientar audiencia/canal."
+        # Preprocesar y predecir
+        X_proc = preprocessor.transform(datos_entrada)
+        probabilidad = float(model.predict(X_proc, verbose=0)[0][0])
+        porcentaje = round(probabilidad * 100, 2)
 
-    return veredicto
+        # Cálculo estimado de impacto operativo
+        clics_estimados = int(website_visits * (1 + ctr))
+        costo_por_visita = round(ad_spend / max(website_visits, 1), 2)
 
-# 3. INTERFAZ GRÁFICA INTERACTIVA (GRADIO)
-with gr.Blocks(theme=gr.themes.Soft(), title="Simulador IA de Campañas") as demo:
+        # Semáforo estratégico
+        if porcentaje >= 75:
+            color = "#16a34a"
+            fondo = "#dcfce7"
+            estado = "🟢 ALTA PROBABILIDAD DE CONVERSIÓN"
+            accion = "Escalar presupuesto (AdSpend) en este segmento y canal."
+        elif porcentaje >= 45:
+            color = "#ca8a04"
+            fondo = "#fef9c3"
+            estado = "🟡 PROBABILIDAD MODERADA"
+            accion = "Optimizar creatividades, CTR o segmentación antes de aumentar inversión."
+        else:
+            color = "#dc2626"
+            fondo = "#fee2e2"
+            estado = "🔴 BAJA PROBABILIDAD DE CONVERSIÓN"
+            accion = "Pausar campaña o reorientar presupuesto hacia canales con mejor desempeño."
+
+        # Renderizar tarjeta HTML clara con todos los resultados
+        html_resultado = f"""
+        <div style="background-color: {fondo}; border-left: 6px solid {color}; padding: 20px; border-radius: 8px; font-family: sans-serif; color: #1f2937;">
+            <h2 style="margin-top: 0; color: {color};">{estado}</h2>
+            <p style="font-size: 24px; font-weight: bold; margin: 10px 0;">
+                Probabilidad Estimada: {porcentaje}%
+            </p>
+            <hr style="border: 0; border-top: 1px solid #cbd5e1; margin: 12px 0;">
+            <p style="margin: 6px 0;"><strong>📌 Decisión Recomendada:</strong> {accion}</p>
+            <p style="margin: 6px 0;"><strong>💰 Inversión Simulada:</strong> ${ad_spend:,.2f} | <strong>Costo estimado por visita:</strong> ${costo_por_visita:,.2f}</p>
+            <p style="margin: 6px 0;"><strong>📢 Canal / Tipo:</strong> {campaign_channel} ({campaign_type}) | <strong>Tráfico proyectado:</strong> ~{clics_estimados} interacciones</p>
+        </div>
+        """
+        return html_resultado
+
+    except Exception as e:
+        return f"""
+        <div style="background-color: #fee2e2; border-left: 6px solid #dc2626; padding: 15px; border-radius: 8px; color: #991b1b;">
+            <strong>⚠️ Error al procesar la predicción:</strong> {str(e)}<br>
+            <small>Columnas esperadas por el modelo: {COLUMNAS_ESPERADAS}</small>
+        </div>
+        """
+
+# 3. INTERFAZ GRÁFICA INTERACTIVA
+with gr.Blocks(title="Simulador IA de Campañas") as demo:
     gr.Markdown("# 🚀 Simulador Predictivo de Conversión en Marketing (Deep Learning)")
-    gr.Markdown("Ajusta los parámetros del segmento, canal e inversión para estimar la probabilidad de conversión en tiempo real.")
+    gr.Markdown("Configura las variables de audiencia, canal e inversión y presiona **Calcular** para obtener el diagnóstico del modelo neuronal.")
 
     with gr.Row():
         with gr.Column():
@@ -80,9 +132,17 @@ with gr.Blocks(theme=gr.themes.Soft(), title="Simulador IA de Campañas") as dem
             email_opens = gr.Slider(0, 20, value=5, step=1, label="Aperturas de Email")
             email_clicks = gr.Slider(0, 15, value=2, step=1, label="Clics en Email")
 
-    btn_predecir = gr.Button("Calcular Probabilidad de Conversión", variant="primary")
-    salida_resultado = gr.Textbox(label="Diagnóstico del Modelo Neuronal", lines=3)
+    # Botón y panel de resultado juntos al final: el resultado aparece donde el usuario hace clic.
+    btn_predecir = gr.Button("Calcular Probabilidad de Conversión", variant="primary", size="lg")
+    salida_resultado = gr.HTML(
+        value="""
+        <div style="background-color: #f1f5f9; border-left: 6px solid #64748b; padding: 16px; border-radius: 8px; color: #334155;">
+            ⏳ <strong>Listo para simular:</strong> Ajusta los controles arriba y haz clic en <em>Calcular Probabilidad de Conversión</em>.
+        </div>
+        """
+    )
 
+    # Conectar botón con la función de predicción
     btn_predecir.click(
         fn=simular_campana,
         inputs=[
@@ -95,4 +155,16 @@ with gr.Blocks(theme=gr.themes.Soft(), title="Simulador IA de Campañas") as dem
     )
 
 if __name__ == "__main__":
-    demo.launch(share=True) 
+    # share=True requiere internet y falla si no hay conexión (dejaba la app colgada).
+    # Por defecto se sirve en local; activa el enlace público con GRADIO_SHARE=1.
+    share = os.environ.get("GRADIO_SHARE", "0").lower() in ("1", "true", "yes")
+    launch_kwargs = {
+        "server_name": os.environ.get("GRADIO_SERVER_NAME", "127.0.0.1"),
+        "share": share,
+        "inbrowser": True,
+    }
+    # Si no se fija puerto, Gradio elige uno libre (evita fallos si 7860 está ocupado/reservado).
+    port = os.environ.get("GRADIO_SERVER_PORT")
+    if port:
+        launch_kwargs["server_port"] = int(port)
+    demo.launch(**launch_kwargs)
