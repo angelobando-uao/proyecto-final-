@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import hmac
 import json
 import os
+import secrets
 from pathlib import Path
 from typing import Any, Dict
 
 import numpy as np
 import pandas as pd
+from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request, session
 
 from src.data.loader import load_marketing_data, get_dataset_summary, validate_marketing_data
@@ -16,6 +19,7 @@ from url_audit import audit_url
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(BASE_DIR / ".env")
 DATA_PATH = BASE_DIR / "digital_marketing_campaign_dataset.csv"
 BUNDLE_DIR = BASE_DIR / "artifacts" / "model_bundle"
 
@@ -230,14 +234,14 @@ def generate_campaign_texts(report: Dict[str, Any] | None, audit: Dict[str, Any]
 
 def build_app(data_path: Path | None = None) -> Flask:
     app = Flask(__name__)
-    app.secret_key = os.environ.get("APP_SECRET_KEY", "dev-secret-key-change-me")
+    app.secret_key = os.environ.get("APP_SECRET_KEY") or secrets.token_hex(32)
     app.config["DATA_PATH"] = str(data_path or DATA_PATH)
     app.config["BUNDLE_DIR"] = str(BUNDLE_DIR)
     app.config["LAST_REPORT"] = None
     app.config["MODEL_METRICS"] = None
     app.config["LAST_AUDIT"] = None
-    app.config["APP_USER"] = os.environ.get("APP_USER", "admin")
-    app.config["APP_PASSWORD"] = os.environ.get("APP_PASSWORD", "marketing123")
+    app.config["APP_USER"] = os.environ.get("APP_USER", "").strip()
+    app.config["APP_PASSWORD"] = os.environ.get("APP_PASSWORD", "")
 
     def _is_logged_in() -> bool:
         return bool(session.get("user"))
@@ -261,10 +265,19 @@ def build_app(data_path: Path | None = None) -> Flask:
 
     @app.post("/api/login")
     def api_login():
+        expected_user = app.config["APP_USER"]
+        expected_password = app.config["APP_PASSWORD"]
+        if not expected_user or not expected_password:
+            return jsonify({
+                "ok": False,
+                "error": "Autenticación no configurada. Define APP_USER y APP_PASSWORD en el archivo .env.",
+            }), 503
         payload = request.get_json(silent=True) or {}
         username = str(payload.get("username", "")).strip()
         password = str(payload.get("password", ""))
-        if username == app.config["APP_USER"] and password == app.config["APP_PASSWORD"]:
+        user_ok = hmac.compare_digest(username, expected_user)
+        password_ok = hmac.compare_digest(password, expected_password)
+        if user_ok and password_ok:
             session["user"] = username
             return jsonify({"ok": True, "user": username})
         return jsonify({"ok": False, "error": "Credenciales inválidas"}), 401

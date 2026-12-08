@@ -517,7 +517,7 @@ def render_html(audit: Dict[str, Any]) -> str:
             <thead><tr><th style="text-align:left;padding:4px 8px;">Categoría</th><th style="text-align:left;padding:4px 8px;">Score</th><th></th></tr></thead>
             <tbody>{cat_rows}</tbody>
         </table>
-        <h3 style="margin:12px 0 6px;">Recomendaciones</h3>
+        <h3 style="margin:12px 0 6px;">Recomendaciones priorizadas (Alta / Media / Baja)</h3>
         <ul style="margin:0;padding-left:20px;">{rec_items}</ul>
     </div>
     """

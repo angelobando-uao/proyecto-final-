@@ -1,8 +1,14 @@
 import os
+from pathlib import Path
 
 # Silenciar mensajes informativos de TensorFlow y oneDNN
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
+
+from dotenv import load_dotenv
+
+# Cargar credenciales y configuración desde .env (nunca se versiona).
+load_dotenv(Path(__file__).resolve().with_name(".env"))
 
 import joblib
 import pandas as pd
@@ -194,6 +200,18 @@ with gr.Blocks(title="Simulador IA de Campañas") as demo:
     url_btn.click(fn=diagnosticar_url, inputs=url_input, outputs=url_output)
     url_input.submit(fn=diagnosticar_url, inputs=url_input, outputs=url_output)
 
+def credenciales_auth():
+    """Lee usuario y contraseña desde el entorno cargado de .env."""
+    usuario = os.environ.get("APP_USER", "").strip()
+    password = os.environ.get("APP_PASSWORD", "")
+    if not usuario or not password:
+        raise SystemExit(
+            "Faltan credenciales de acceso. Define APP_USER y APP_PASSWORD en el "
+            "archivo .env (puedes basarte en .env.example)."
+        )
+    return usuario, password
+
+
 if __name__ == "__main__":
     # share=True requiere internet y falla si no hay conexión (dejaba la app colgada).
     # Por defecto se sirve en local; activa el enlace público con GRADIO_SHARE=1.
@@ -202,6 +220,8 @@ if __name__ == "__main__":
         "server_name": os.environ.get("GRADIO_SERVER_NAME", "127.0.0.1"),
         "share": share,
         "inbrowser": True,
+        "auth": credenciales_auth(),
+        "auth_message": "Inicia sesión con las credenciales configuradas en el archivo .env.",
     }
     # Si no se fija puerto, Gradio elige uno libre (evita fallos si 7860 está ocupado/reservado).
     port = os.environ.get("GRADIO_SERVER_PORT")

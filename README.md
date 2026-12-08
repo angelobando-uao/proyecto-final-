@@ -22,6 +22,18 @@ Plataforma modular para analizar campañas de marketing digital, entrenar un mod
 - Python 3.12+ (probado con 3.12)
 - Dependencias en `requirements.txt`
 
+## Configuración de acceso (.env)
+Las credenciales **no** están en el código. Se leen del archivo `.env` (excluido de Git):
+
+```bash
+cp .env.example .env
+# Edita .env y define APP_USER, APP_PASSWORD y APP_SECRET_KEY
+```
+
+Variables usadas:
+- `APP_USER` / `APP_PASSWORD`: usuario y contraseña de la pantalla de login.
+- `APP_SECRET_KEY`: clave de sesión de la web Flask (usa un valor largo y aleatorio).
+
 ## Instalación
 ```bash
 .venv/Scripts/python.exe -m pip install -r requirements.txt
@@ -49,6 +61,7 @@ Carga el modelo entrenado de `marketing_ai_bundle/` y muestra la probabilidad de
 ```bash
 .venv/Scripts/python.exe interfaz-web.py
 ```
+- Pide **usuario y contraseña** antes de mostrar la app (credenciales de `APP_USER`/`APP_PASSWORD` en `.env`).
 - Se sirve en local y Gradio elige un puerto libre automáticamente.
 - Para generar un enlace público: `GRADIO_SHARE=1` (requiere internet).
 - Para fijar host/puerto: `GRADIO_SERVER_NAME` y `GRADIO_SERVER_PORT`.
@@ -59,6 +72,8 @@ El sistema descarga el contenido y calcula señales reales de marketing digital
 (SEO, mobile y rendimiento, conversión, analítica/tracking, presencia social) para
 generar un **puntaje 0–100 y recomendaciones priorizadas**.
 
+- El resultado se presenta en orden: **resumen del diagnóstico** (puntaje, señales y
+  categorías) y luego las **recomendaciones priorizadas** (Alta, Media, Baja).
 - Es una auditoría heurística **independiente** del modelo de conversión tabular.
 - Funciona con páginas HTML públicas; redes sociales (Instagram, TikTok, etc.) suelen
   exponer poco contenido sin JavaScript/login, por lo que sus métricas profundas
