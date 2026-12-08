@@ -1,0 +1,35 @@
+{
+  "project": "Proyecto-final",
+  "status": "ok",
+  "checks": [
+    {
+      "name": "dataset_exists",
+      "ok": true,
+      "detail": "C:\\Users\\yanac\\Proyecto-final\\digital_marketing_campaign_dataset.csv"
+    },
+    {
+      "name": "data_load",
+      "ok": true,
+      "detail": "rows=8000 cols=20"
+    },
+    {
+      "name": "data_validation",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "preprocessing",
+      "ok": true,
+      "detail": {
+        "train_rows": 6400,
+        "test_rows": 1600,
+        "features": 24
+      }
+    },
+    {
+      "name": "required_files",
+      "ok": true,
+      "detail": []
+    }
+  ]
+}

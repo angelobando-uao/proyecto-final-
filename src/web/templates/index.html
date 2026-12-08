@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Marketing AI - Auditoría y Recomendaciones</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <p class="eyebrow">Proyecto Final · Marketing Intelligence</p>
+      <h1>Plataforma de Métricas y Recomendación de Contenidos</h1>
+      <p class="sub">Carga datos, valida calidad, entrena un modelo transformer tabular y genera recomendaciones para próximas campañas.</p>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <h2>1. Cargar métricas</h2>
+        <p class="muted">Usa el dataset del proyecto o sube un CSV con métricas de campaña.</p>
+        <div class="row">
+          <input id="fileInput" type="file" accept=".csv" />
+          <button id="btnLoad" class="btn primary">Cargar y validar</button>
+        </div>
+        <div id="loadStatus" class="status"></div>
+        <div class="kpis" id="kpis"></div>
+      </section>
+
+      <section class="card">
+        <h2>2. Entrenar modelo (Transformer)</h2>
+        <p class="muted">Entrena el modelo tabular transformer sobre los datos cargados/por defecto.</p>
+        <button id="btnTrain" class="btn">Entrenar modelo</button>
+        <div id="trainStatus" class="status"></div>
+        <pre id="metricsBox" class="codebox">Sin entrenamiento aún.</pre>
+      </section>
+
+      <section class="card span-2">
+        <h2>3. Informe e interpretación</h2>
+        <p class="muted">Genera un informe automático de desempeño y señales clave.</p>
+        <button id="btnReport" class="btn primary">Generar informe</button>
+        <div id="reportStatus" class="status"></div>
+        <div class="report-grid">
+          <div>
+            <h3>Resumen</h3>
+            <div id="reportSummary" class="report-box muted">Sin informe.</div>
+          </div>
+          <div>
+            <h3>Rendimiento por canal</h3>
+            <div id="channelTable" class="report-box muted">Sin datos.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card span-2">
+        <h2>4. Recomendaciones de contenido</h2>
+        <p class="muted">Acciones sugeridas para futuras campañas basadas en métricas y desempeño.</p>
+        <div id="recommendations" class="recs"></div>
+      </section>
+
+      <section class="card span-2">
+        <h2>Vista previa de datos</h2>
+        <div id="preview" class="table-wrap muted">Carga un dataset para ver la vista previa.</div>
+      </section>
+    </main>
+
+    <footer class="footer">Módulos: Carga · Limpieza/Preparación · Entrenamiento Transformer · Plataforma Web</footer>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
