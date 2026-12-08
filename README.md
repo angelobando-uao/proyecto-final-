@@ -11,6 +11,7 @@ Plataforma modular para analizar campañas de marketing digital, entrenar un mod
    - Transformer tabular (embeddings por feature + atención multi-cabeza) para clasificar conversión.
 4. **Módulo 4 - Plataforma web interactiva**: `src/web/app.py` + `src/web/templates/index.html`
    - UI para carga de métricas, entrenamiento, informe e interpretación, recomendaciones de contenido.
+   - Interfaz Gradio alternativa (`interfaz-web.py`): simulador que muestra la probabilidad de conversión final con semáforo y recomendación.
 
 ## Auditoría (resumen)
 - **Estado inicial**: script monolítico (`Limpieza de datos.py`) mezclando carga, limpieza, entrenamiento MLP y exportación; sin modularización, sin API/UI, sin pruebas, sin Makefile.
@@ -37,11 +38,20 @@ Plataforma modular para analizar campañas de marketing digital, entrenar un mod
 .venv/Scripts/python.exe -m pytest -q
 ```
 
-### Web interactiva
+### Web interactiva (Flask)
 ```bash
 .venv/Scripts/python.exe -m src.web.app
 ```
 Abrir: `http://localhost:5000`
+
+### Interfaz Gradio (simulador de campañas)
+Carga el modelo entrenado de `marketing_ai_bundle/` y muestra la probabilidad de conversión final.
+```bash
+.venv/Scripts/python.exe interfaz-web.py
+```
+- Se sirve en local y Gradio elige un puerto libre automáticamente.
+- Para generar un enlace público: `GRADIO_SHARE=1` (requiere internet).
+- Para fijar host/puerto: `GRADIO_SERVER_NAME` y `GRADIO_SERVER_PORT`.
 
 ## Makefile (Windows/Git Bash)
 - `make install`
@@ -57,5 +67,9 @@ Abrir: `http://localhost:5000`
 - `POST /api/predict` (requiere entrenamiento previo; body `{records:[...]}`)
 
 ## Artefactos
-- Modelo y preprocesador: `artifacts/model_bundle/`
+- Modelo Gradio y preprocesador: `marketing_ai_bundle/` (`marketing_dl_model.keras`, `preprocessor.joblib`)
+- Modelo y preprocesador del módulo web: `artifacts/model_bundle/` (se genera al entrenar)
 - Reporte de auditoría: `reports/audit_report.json`
+
+> **Modelos pesados**: `*.h5` se gestiona con Git LFS (ver `.gitattributes`). Los artefactos
+> regenerables (`model.h5/`, `artifacts/`, `.gradio/`) están excluidos vía `.gitignore`.
