@@ -58,7 +58,7 @@ Analizar métricas de campañas de marketing digital para predecir la probabilid
 | **Lenguaje** | Python 3.13+ |
 | **Gestor de paquetes y entorno** | [`uv`](https://docs.astral.sh/uv/) (fuente de verdad) |
 | **ML / datos** | pandas, NumPy, scikit-learn, TensorFlow/Keras |
-| **Web / UI** | Flask (API + HTML) y Gradio (`interfaz-web.py`, demo local) |
+| **Web / UI** | Streamlit (`streamlit_app.py`, UI principal) + Flask (API + HTML) y Gradio (`interfaz-web.py`, demo local) |
 | **Testing** | [`pytest`](https://docs.pytest.org/) |
 | **Linting / Formato** | [Ruff](https://docs.astral.sh/ruff/) |
 | **Pre-commit** | [pre-commit](https://pre-commit.com) |
@@ -75,12 +75,14 @@ Proyecto-final/
 │   ├── data/            # carga y validación de datos (loader)
 │   ├── preprocessing/   # limpieza y pipeline de features
 │   ├── model/           # Transformer tabular (entrenamiento/eval)
-│   └── web/             # app Flask + templates/static
+│   └── web/             # app Flask + templates/static + lógica Streamlit
 ├── tests/               # pruebas (pytest)
 ├── scripts/             # utilidades (audit.py)
 ├── docs/                # documentación
 ├── artifacts/           # artefactos de modelo (generado, no versionado)
 ├── reports/             # reportes generados (no versionado)
+├── .streamlit/          # config Streamlit (localhost, sin telemetría)
+├── streamlit_app.py     # entrypoint web Streamlit (UI)
 ├── interfaz-web.py      # demo Gradio (artefactos preentrenados)
 ├── legacy_limpieza_de_datos.py  # script monolítico original (referencia)
 ├── CONSTITUTION.md      # este archivo — verdad central
@@ -107,6 +109,8 @@ Proyecto-final/
 - **Reglas propias:**
   - El esquema de datos canónico está definido en `src/data/loader.py` (`REQUIRED_COLUMNS`).
   - La lógica de preprocesamiento/modelo vive en `src/`, no en scripts sueltos ni en la UI.
+  - La UI web en Streamlit (`streamlit_app.py`) mantiene la lógica separada en `src/web/streamlit_logic.py` (sin `st.*` en la lógica).
+  - Configuración de Streamlit versionada en `.streamlit/config.toml` (localhost, sin telemetría).
   - Los artefactos generados (`artifacts/`, `reports/`) no se versionan.
 
 ## 6. Calidad y automatización
@@ -157,6 +161,8 @@ git push
 | 2026-12-08 | Adoptar Ruff (lint + formato) y pre-commit | Calidad automatizada antes de cada commit |
 | 2026-12-08 | Fijar Python 3.13 en `.python-version` | Alinear entorno con la versión disponible y el estándar |
 | 2026-12-08 | Adoptar licencia MIT y `CONSTITUTION.md` como fuente única de verdad | Claridad legal y operativa |
+| 2026-12-08 | Ejecutar la funcionalidad web con Streamlit (`streamlit_app.py`) y lógica separada en `src/web/streamlit_logic.py`; conservar `.streamlit/config.toml` (localhost, sin telemetría) | UI interactiva simple y mantenible; separación UI/lógica testeable |
+| 2026-12-08 | Usar la skill `developing-with-streamlit` como complemento de `jan-project-standard` para la UI web | Lineamientos consistentes de Streamlit (lógica separada, config local sin telemetría) |
 
 ## 10. Notas y tareas pendientes
 

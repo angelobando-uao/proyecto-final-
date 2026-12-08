@@ -4,6 +4,8 @@ absl-py==2.5.1
     # via
     #   keras
     #   tensorflow
+altair==6.4.0
+    # via streamlit
 annotated-doc==0.0.7
     # via
     #   fastapi
@@ -17,8 +19,13 @@ anyio==4.16.0
     #   httpx
     #   httpx2
     #   starlette
+    #   streamlit
 astunparse==1.6.3
     # via tensorflow
+attrs==26.1.0
+    # via
+    #   jsonschema
+    #   referencing
 audioop-lts==0.2.2
     # via gradio
 blinker==1.9.0
@@ -36,6 +43,7 @@ click==8.5.1
     # via
     #   flask
     #   huggingface-hub
+    #   streamlit
     #   uvicorn
 cloudpickle==3.1.3
     # via joblib
@@ -106,15 +114,23 @@ idna==3.21
     #   httpx2
     #   requests
 itsdangerous==2.2.0
-    # via flask
-jinja2==3.1.6
     # via
     #   flask
+    #   streamlit
+jinja2==3.1.6
+    # via
+    #   altair
+    #   flask
     #   gradio
+    #   pydeck
 joblib==1.6.0
     # via
     #   proyecto-final-marketing-ai
     #   scikit-learn
+jsonschema==4.26.0
+    # via altair
+jsonschema-specifications==2025.9.1
+    # via jsonschema
 keras==3.16.0
     # via tensorflow
 libclang==18.1.1
@@ -136,7 +152,9 @@ ml-dtypes==0.7.0
 namex==0.1.0
     # via keras
 narwhals==2.31.0
-    # via scikit-learn
+    # via
+    #   altair
+    #   scikit-learn
 numpy==2.5.5
     # via
     #   gradio
@@ -145,8 +163,10 @@ numpy==2.5.5
     #   ml-dtypes
     #   pandas
     #   proyecto-final-marketing-ai
+    #   pydeck
     #   scikit-learn
     #   scipy
+    #   streamlit
     #   tensorflow
 opentelemetry-api==1.46.1
     # via fastapi
@@ -158,20 +178,29 @@ orjson==3.13.0
     # via gradio
 packaging==26.4
     # via
+    #   altair
     #   gradio
     #   gradio-client
     #   huggingface-hub
     #   keras
+    #   streamlit
     #   tensorflow
     #   wheel
 pandas==3.1.2
     # via
     #   gradio
     #   proyecto-final-marketing-ai
+    #   streamlit
 pillow==13.0.0
-    # via gradio
+    # via
+    #   gradio
+    #   streamlit
 protobuf==7.36.2
-    # via tensorflow
+    # via
+    #   streamlit
+    #   tensorflow
+pyarrow==26.0.1
+    # via streamlit
 pydantic==2.14.4
     # via
     #   fastapi
@@ -179,6 +208,8 @@ pydantic==2.14.4
     #   typer
 pydantic-core==2.50.5
     # via pydantic
+pydeck==0.9.3
+    # via streamlit
 pydub==0.25.1
     # via gradio
 pygments==2.21.0
@@ -186,19 +217,31 @@ pygments==2.21.0
 python-dateutil==4.0.0
     # via pandas
 python-multipart==0.0.34
-    # via gradio
+    # via
+    #   gradio
+    #   streamlit
 pytz==2026.6
     # via gradio
 pyyaml==6.0.4
     # via
     #   gradio
     #   huggingface-hub
+referencing==0.37.0
+    # via
+    #   jsonschema
+    #   jsonschema-specifications
 requests==2.34.2
-    # via tensorflow
+    # via
+    #   streamlit
+    #   tensorflow
 rich==15.0.0
     # via
     #   keras
     #   typer
+rpds-py==2026.9.1
+    # via
+    #   jsonschema
+    #   referencing
 safehttpx==0.1.7
     # via gradio
 scikit-learn==1.9.1
@@ -218,6 +261,9 @@ starlette==1.10.0
     # via
     #   fastapi
     #   gradio
+    #   streamlit
+streamlit==1.68.0
+    # via proyecto-final-marketing-ai
 tensorflow==2.22.0
     # via proyecto-final-marketing-ai
 termcolor==3.4.0
@@ -238,6 +284,7 @@ typer==0.29.3
     #   hf-gradio
 typing-extensions==4.16.0
     # via
+    #   altair
     #   anyio
     #   fastapi
     #   gradio
@@ -248,6 +295,7 @@ typing-extensions==4.16.0
     #   optree
     #   pydantic
     #   pydantic-core
+    #   streamlit
     #   tensorflow
     #   typing-inspection
 typing-inspection==0.4.5
@@ -261,7 +309,13 @@ tzdata==2026.6
 urllib3==2.8.0
     # via requests
 uvicorn==0.56.0
-    # via gradio
+    # via
+    #   gradio
+    #   streamlit
+watchdog==7.1.1 ; sys_platform != 'darwin'
+    # via streamlit
+websockets==17.4
+    # via streamlit
 werkzeug==3.1.9
     # via flask
 wheel==0.48.0

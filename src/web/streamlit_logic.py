@@ -111,7 +111,7 @@ def _coerce_numeric(name: str, value: Any) -> float | int:
         "LoyaltyPoints",
         "Income",
     }:
-        return int(round(number))
+        return round(number)
     return float(number)
 
 

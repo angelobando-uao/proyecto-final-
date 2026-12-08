@@ -46,7 +46,16 @@ make test
 # verbose: make test-verbose
 ```
 
-### Web interactiva
+### Web interactiva (Streamlit)
+```bash
+uv run streamlit run streamlit_app.py
+```
+Abrir: [http://localhost:8501](http://localhost:8501)
+
+> La configuración de Streamlit está en `.streamlit/config.toml` (localhost, sin telemetría).
+> La lógica de la UI está separada en `src/web/streamlit_logic.py`.
+
+### API web (Flask, alternativa)
 ```bash
 make run
 # o: uv run python -m src.web.app
@@ -65,6 +74,7 @@ make check         # lint + formato + pruebas
 - `make install` / `make dev`
 - `make lint` / `make format` / `make check`
 - `make test` / `make audit` / `make run` / `make clean`
+- `uv run streamlit run streamlit_app.py` — web Streamlit (localhost:8501)
 
 ## API (módulo web)
 - `GET /api/health`
