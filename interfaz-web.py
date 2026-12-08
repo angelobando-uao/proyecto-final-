@@ -9,6 +9,8 @@ import pandas as pd
 import tensorflow as tf
 import gradio as gr
 
+from url_audit import audit_url, render_html as render_url_audit
+
 # 1. CARGAR ARTEFACTOS (Soporta .h5 o .keras automáticamente)
 BUNDLE_DIR = 'marketing_ai_bundle'
 preprocessor = joblib.load(os.path.join(BUNDLE_DIR, 'preprocessor.joblib'))
@@ -101,6 +103,19 @@ def simular_campana(
         </div>
         """
 
+
+# 2b. DIAGNÓSTICO DE MARKETING DIGITAL A PARTIR DE UNA URL
+def diagnosticar_url(url):
+    try:
+        resultado = audit_url(url)
+        return render_url_audit(resultado)
+    except Exception as e:
+        return f"""
+        <div style="background-color: #fee2e2; border-left: 6px solid #dc2626; padding: 15px; border-radius: 8px; color: #991b1b;">
+            <strong>⚠️ Error al analizar la URL:</strong> {str(e)}
+        </div>
+        """
+
 # 3. INTERFAZ GRÁFICA INTERACTIVA
 with gr.Blocks(title="Simulador IA de Campañas") as demo:
     gr.Markdown("# 🚀 Simulador Predictivo de Conversión en Marketing (Deep Learning)")
@@ -153,6 +168,31 @@ with gr.Blocks(title="Simulador IA de Campañas") as demo:
         ],
         outputs=salida_resultado
     )
+
+    gr.Markdown("---")
+    gr.Markdown("## 🔗 Diagnóstico de sitio web o canal social")
+    gr.Markdown(
+        "Pega la URL pública de una página o perfil social. El sistema descarga el contenido y "
+        "evalúa señales reales (SEO, mobile, llamados a la acción, analítica y presencia social) "
+        "para generar un puntaje y recomendaciones."
+    )
+    with gr.Row():
+        url_input = gr.Textbox(
+            label="URL a analizar",
+            placeholder="https://tu-sitio.com o https://instagram.com/tu-cuenta",
+            scale=4,
+        )
+        url_btn = gr.Button("Analizar URL", variant="primary", scale=1)
+
+    url_output = gr.HTML(
+        value="""
+        <div style="background-color: #f1f5f9; border-left: 6px solid #64748b; padding: 16px; border-radius: 8px; color: #334155;">
+            ⏳ <strong>Listo para analizar:</strong> Ingresa una URL y haz clic en <em>Analizar URL</em>.
+        </div>
+        """
+    )
+    url_btn.click(fn=diagnosticar_url, inputs=url_input, outputs=url_output)
+    url_input.submit(fn=diagnosticar_url, inputs=url_input, outputs=url_output)
 
 if __name__ == "__main__":
     # share=True requiere internet y falla si no hay conexión (dejaba la app colgada).
