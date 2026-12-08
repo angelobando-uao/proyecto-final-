@@ -3,3 +3,28 @@ __pycache__/
 .pytest_cache/
 *.zip
 tmp_write.py
+
+# Entornos y cachés
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.py[cod]
+
+# SO / editores
+.DS_Store
+.vscode/
+.idea/
+
+# Secretos y artefactos locales
+.env
+.env.*
+!.env.example
+.gradio/
+
+# Datos/artefactos generados (regenerables)
+artifacts/
+reports/
+
+# uv (lockfile SÍ se versiona)
+# uv.lock

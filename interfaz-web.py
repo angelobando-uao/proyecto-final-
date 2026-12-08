@@ -1,7 +1,7 @@
+import gradio as gr
 import joblib
 import pandas as pd
 import tensorflow as tf
-import gradio as gr
 
 # 1. CARGAR ARTEFACTOS ENTRENADOS (Solo ocurre una vez al arrancar)
 preprocessor = joblib.load('marketing_ai_bundle/preprocessor.joblib')

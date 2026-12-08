@@ -1,13 +1,9 @@
-import numpy as np
-import pandas as pd
-import pytest
-
 from src.data.loader import get_dataset_summary, load_marketing_data
 from src.preprocessing.cleaner import clean_marketing_data, prepare_data
 from src.web.app import compute_marketing_report, recommend_content
 
-
 # Extra loader tests
+
 
 def test_load_preserves_columns(tmp_path, sample_df):
     path = tmp_path / "d.csv"
@@ -18,6 +14,7 @@ def test_load_preserves_columns(tmp_path, sample_df):
 
 def test_load_from_zip_preserves_rows(tmp_path, sample_df):
     import zipfile
+
     csv_path = tmp_path / "d.csv"
     sample_df.to_csv(csv_path, index=False)
     zip_path = tmp_path / "d.zip"
@@ -28,6 +25,7 @@ def test_load_from_zip_preserves_rows(tmp_path, sample_df):
 
 
 # Extra preprocessing tests
+
 
 def test_clean_does_not_mutate_original(sample_df):
     original_cols = list(sample_df.columns)
@@ -48,6 +46,7 @@ def test_prepare_data_preprocessor_is_fitted(sample_df):
 
 
 # Extra report/recommendation tests
+
 
 def test_compute_report_has_avg_ad_spend(sample_df):
     report = compute_marketing_report(sample_df)

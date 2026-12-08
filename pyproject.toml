@@ -1,0 +1,61 @@
+[project]
+name = "proyecto-final-marketing-ai"
+version = "0.1.0"
+description = "Plataforma modular para analizar campañas de marketing digital, entrenar un modelo Transformer tabular para predicción de conversión y generar recomendaciones de contenido."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.13"
+keywords = []
+authors = [
+    { name = "ccserrano", email = "ccserrano@users.noreply.github.com" },
+]
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "flask>=3.0",
+    "gradio>=6.33.0",
+    "joblib>=1.3",
+    "numpy>=1.24",
+    "pandas>=3.1.2",
+    "scikit-learn>=1.3",
+    "tensorflow>=2.15",
+]
+
+[project.urls]
+Homepage = "https://github.com/<usuario>/proyecto-final-marketing-ai"
+Repository = "https://github.com/<usuario>/proyecto-final-marketing-ai"
+Issues = "https://github.com/<usuario>/proyecto-final-marketing-ai/issues"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=3.7",
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+extend-exclude = [
+    ".agents",
+    "legacy_limpieza_de_datos.py",
+    "marketing_ai_bundle",
+    "interfaz-web.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "C4"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["."]
+

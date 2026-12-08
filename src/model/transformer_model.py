@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from typing import Any, Dict, Optional
 
 import numpy as np
 
@@ -13,6 +12,7 @@ def _get_tf():
     if tf is None:
         try:
             import tensorflow as _tf
+
             tf = _tf
         except Exception as e:  # pragma: no cover
             raise RuntimeError("TensorFlow is required for the transformer model") from e
@@ -38,20 +38,26 @@ def _require_tf():
 
 def _transformer_block(inputs, d_model: int, num_heads: int, ff_dim: int, dropout: float):
     tf = _require_tf()
-    attn = tf.keras.layers.MultiHeadAttention(num_heads=num_heads, key_dim=max(1, d_model // num_heads), dropout=dropout)
+    attn = tf.keras.layers.MultiHeadAttention(
+        num_heads=num_heads,
+        key_dim=max(1, d_model // num_heads),
+        dropout=dropout,
+    )
     x = attn(inputs, inputs)
     x = tf.keras.layers.Dropout(dropout)(x)
     x = tf.keras.layers.LayerNormalization(epsilon=1e-6)(inputs + x)
-    ff = tf.keras.Sequential([
-        tf.keras.layers.Dense(ff_dim, activation="relu"),
-        tf.keras.layers.Dense(d_model),
-    ])
+    ff = tf.keras.Sequential(
+        [
+            tf.keras.layers.Dense(ff_dim, activation="relu"),
+            tf.keras.layers.Dense(d_model),
+        ]
+    )
     x2 = ff(x)
     x2 = tf.keras.layers.Dropout(dropout)(x2)
     return tf.keras.layers.LayerNormalization(epsilon=1e-6)(x + x2)
 
 
-def build_tabular_transformer(n_features: int, config: Optional[TransformerConfig] = None):
+def build_tabular_transformer(n_features: int, config: TransformerConfig | None = None):
     tf = _require_tf()
     cfg = config or TransformerConfig()
     inputs = tf.keras.Input(shape=(n_features,), name="features")
@@ -80,17 +86,22 @@ def build_tabular_transformer(n_features: int, config: Optional[TransformerConfi
 def train_transformer(
     X_train: np.ndarray,
     y_train: np.ndarray,
-    X_val: Optional[np.ndarray] = None,
-    y_val: Optional[np.ndarray] = None,
-    config: Optional[TransformerConfig] = None,
+    X_val: np.ndarray | None = None,
+    y_val: np.ndarray | None = None,
+    config: TransformerConfig | None = None,
     verbose: int = 0,
 ):
     tf = _require_tf()
     cfg = config or TransformerConfig()
     tf.keras.utils.set_random_seed(cfg.random_state)
     model = build_tabular_transformer(X_train.shape[1], cfg)
+    monitor = "val_loss" if X_val is not None else "loss"
     callbacks = [
-        tf.keras.callbacks.EarlyStopping(monitor="val_loss" if X_val is not None else "loss", patience=3, restore_best_weights=True)
+        tf.keras.callbacks.EarlyStopping(
+            monitor=monitor,
+            patience=3,
+            restore_best_weights=True,
+        )
     ]
     validation_data = (X_val, y_val) if X_val is not None and y_val is not None else None
     history = model.fit(
@@ -105,7 +116,7 @@ def train_transformer(
     return model, history
 
 
-def evaluate_model(model, X_test: np.ndarray, y_test: np.ndarray) -> Dict[str, float]:
+def evaluate_model(model, X_test: np.ndarray, y_test: np.ndarray) -> dict[str, float]:
     results = model.evaluate(X_test, y_test, verbose=0, return_dict=True)
     return {k: float(v) for k, v in results.items()}
 
@@ -116,8 +127,9 @@ def predict_proba(model, X: np.ndarray) -> np.ndarray:
 
 
 def save_model_bundle(model, preprocessor, config: TransformerConfig, path: str) -> str:
-    import joblib
     import os
+
+    import joblib
 
     os.makedirs(path, exist_ok=True)
     model_path = os.path.join(path, "transformer_model.keras")
@@ -128,8 +140,9 @@ def save_model_bundle(model, preprocessor, config: TransformerConfig, path: str)
 
 
 def load_model_bundle(path: str):
-    import joblib
     import os
+
+    import joblib
 
     tf = _require_tf()
     model = tf.keras.models.load_model(os.path.join(path, "transformer_model.keras"))

@@ -1,9 +1,8 @@
 import pandas as pd
 import pytest
-
 from src.data.loader import (
-    DataLoadError,
     REQUIRED_COLUMNS,
+    DataLoadError,
     get_dataset_summary,
     load_marketing_data,
     validate_marketing_data,
@@ -55,6 +54,7 @@ def test_load_from_zip(tmp_path, sample_df):
     sample_df.to_csv(csv_path, index=False)
     zip_path = tmp_path / "data.zip"
     import zipfile
+
     with zipfile.ZipFile(zip_path, "w") as z:
         z.write(csv_path, arcname="data.csv")
     df = load_marketing_data(zip_path)
@@ -104,6 +104,7 @@ def test_load_custom_required_columns_missing_raises(tmp_path, sample_df):
 
 def test_load_zip_without_csv_raises(tmp_path):
     import zipfile
+
     zip_path = tmp_path / "data.zip"
     with zipfile.ZipFile(zip_path, "w") as z:
         z.writestr("readme.txt", "no csv")
