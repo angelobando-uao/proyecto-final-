@@ -1,26 +1,28 @@
 import numpy as np
 import pytest
-
-from src.preprocessing.cleaner import prepare_data
 from src.model.transformer_model import (
     TransformerConfig,
     build_tabular_transformer,
     evaluate_model,
+    load_model_bundle,
     predict_proba,
     save_model_bundle,
-    load_model_bundle,
     train_transformer,
 )
+from src.preprocessing.cleaner import prepare_data
 
 
 @pytest.fixture(scope="module")
 def prepared_data(sample_df):
-    return prepare_data(sample_df.sample(120, random_state=42).reset_index(drop=True), test_size=0.2, random_state=42)
+    df = sample_df.sample(120, random_state=42).reset_index(drop=True)
+    return prepare_data(df, test_size=0.2, random_state=42)
 
 
 @pytest.fixture(scope="module")
 def small_config():
-    return TransformerConfig(d_model=8, num_heads=2, ff_dim=16, dropout=0.1, num_blocks=1, epochs=1, batch_size=32)
+    return TransformerConfig(
+        d_model=8, num_heads=2, ff_dim=16, dropout=0.1, num_blocks=1, epochs=1, batch_size=32
+    )
 
 
 @pytest.fixture(scope="module")
@@ -88,7 +90,9 @@ def test_train_history_has_val_loss(trained_model):
 
 def test_train_respects_epochs(prepared_data):
     cfg = TransformerConfig(d_model=8, num_heads=2, ff_dim=8, epochs=1, batch_size=16)
-    model, history = train_transformer(prepared_data.X_train_proc, prepared_data.y_train, config=cfg, verbose=0)
+    _model, history = train_transformer(
+        prepared_data.X_train_proc, prepared_data.y_train, config=cfg, verbose=0
+    )
     assert len(history.history["loss"]) >= 1
 
 
@@ -155,7 +159,7 @@ def test_loaded_bundle_predicts(trained_model, prepared_data, small_config, tmp_
     model, _ = trained_model
     bundle_dir = tmp_path / "bundle2"
     save_model_bundle(model, prepared_data.preprocessor, small_config, str(bundle_dir))
-    loaded_model, loaded_pre, loaded_cfg = load_model_bundle(str(bundle_dir))
+    loaded_model, loaded_pre, _loaded_cfg = load_model_bundle(str(bundle_dir))
     Xt = loaded_pre.transform(prepared_data.X_test.head(5))
     probs = predict_proba(loaded_model, Xt)
     assert len(probs) == 5

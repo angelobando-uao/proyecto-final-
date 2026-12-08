@@ -8,11 +8,12 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.data.loader import get_dataset_summary, load_marketing_data, validate_marketing_data
-from src.preprocessing.cleaner import prepare_data
-
-
-ROOT = Path(__file__).resolve().parents[1]
+from src.data.loader import (  # noqa: E402
+    get_dataset_summary,
+    load_marketing_data,
+    validate_marketing_data,
+)
+from src.preprocessing.cleaner import prepare_data  # noqa: E402
 
 
 def main():
@@ -29,19 +30,27 @@ def main():
     df = load_marketing_data(data_path)
     issues = validate_marketing_data(df)
     summary = get_dataset_summary(df)
-    report["checks"].append({"name": "data_load", "ok": True, "detail": f"rows={summary['rows']} cols={summary['columns']}"})
+    report["checks"].append(
+        {
+            "name": "data_load",
+            "ok": True,
+            "detail": f"rows={summary['rows']} cols={summary['columns']}",
+        }
+    )
     report["checks"].append({"name": "data_validation", "ok": len(issues) == 0, "detail": issues})
 
     prepared = prepare_data(df)
-    report["checks"].append({
-        "name": "preprocessing",
-        "ok": prepared.X_train_proc.shape[0] > 0 and prepared.X_train_proc.shape[1] > 0,
-        "detail": {
-            "train_rows": int(prepared.X_train_proc.shape[0]),
-            "test_rows": int(prepared.X_test_proc.shape[0]),
-            "features": int(prepared.X_train_proc.shape[1]),
-        },
-    })
+    report["checks"].append(
+        {
+            "name": "preprocessing",
+            "ok": prepared.X_train_proc.shape[0] > 0 and prepared.X_train_proc.shape[1] > 0,
+            "detail": {
+                "train_rows": int(prepared.X_train_proc.shape[0]),
+                "test_rows": int(prepared.X_test_proc.shape[0]),
+                "features": int(prepared.X_train_proc.shape[1]),
+            },
+        }
+    )
 
     required_files = [
         "src/data/loader.py",

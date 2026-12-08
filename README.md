@@ -1,5 +1,10 @@
 # Proyecto Final - Marketing AI (Auditoría + Implementación)
 
+[![Python](https://img.shields.io/badge/python-3.13%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![uv](https://img.shields.io/badge/uv-Astral-DE5FE9?logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
+[![Ruff](https://img.shields.io/badge/ruff-lint%20%2B%20format-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
+
 Plataforma modular para analizar campañas de marketing digital, entrenar un modelo Transformer tabular para predicción de conversión y generar recomendaciones de contenido.
 
 ## Estructura (4 módulos)
@@ -13,41 +18,53 @@ Plataforma modular para analizar campañas de marketing digital, entrenar un mod
    - UI para carga de métricas, entrenamiento, informe e interpretación, recomendaciones de contenido.
 
 ## Auditoría (resumen)
-- **Estado inicial**: script monolítico (`Limpieza de datos.py`) mezclando carga, limpieza, entrenamiento MLP y exportación; sin modularización, sin API/UI, sin pruebas, sin Makefile.
+- **Estado inicial**: script monolítico (`legacy_limpieza_de_datos.py`, antes `Limpieza de datos.py`) mezclando carga, limpieza, entrenamiento MLP y exportación; sin modularización, sin API/UI, sin pruebas, sin Makefile.
 - **Riesgos detectados**: bajo desac acoplamiento, sin validación de entrada, sin reproducibilidad operativa, sin contrato de módulos, sin pruebas automatizadas.
 - **Acción realizada**: refactor a arquitectura modular de 4 módulos + web + tests + auditoría automatizable.
 
 ## Requisitos
-- Python 3.12+ (probado con 3.12)
-- Dependencias en `requirements.txt`
+- Python 3.13+ (fijado en `.python-version`)
+- [`uv`](https://docs.astral.sh/uv/) para gestionar entorno y dependencias (fuente: `pyproject.toml`/`uv.lock`)
+- `requirements.txt` incluido (exportado desde uv) para compatibilidad
 
 ## Instalación
 ```bash
-.venv/Scripts/python.exe -m pip install -r requirements.txt
+uv sync --dev
+uv run pre-commit install   # opcional, recomendado
 ```
 
 ## Ejecución
 ### Auditoría técnica
 ```bash
-.venv/Scripts/python.exe scripts/audit.py
+make audit
+# o: uv run python scripts/audit.py
 ```
 
-### Pruebas (120+)
+### Pruebas (125)
 ```bash
-.venv/Scripts/python.exe -m pytest -q
+make test
+# verbose: make test-verbose
 ```
 
 ### Web interactiva
 ```bash
-.venv/Scripts/python.exe -m src.web.app
+make run
+# o: uv run python -m src.web.app
 ```
 Abrir: `http://localhost:5000`
 
-## Makefile (Windows/Git Bash)
-- `make install`
-- `make audit`
-- `make test`
-- `make run`
+## Calidad
+```bash
+make lint          # ruff check
+make format        # ruff format
+make check         # lint + formato + pruebas
+```
+
+## Makefile
+- `make help` — lista comandos
+- `make install` / `make dev`
+- `make lint` / `make format` / `make check`
+- `make test` / `make audit` / `make run` / `make clean`
 
 ## API (módulo web)
 - `GET /api/health`
@@ -57,5 +74,13 @@ Abrir: `http://localhost:5000`
 - `POST /api/predict` (requiere entrenamiento previo; body `{records:[...]}`)
 
 ## Artefactos
-- Modelo y preprocesador: `artifacts/model_bundle/`
-- Reporte de auditoría: `reports/audit_report.json`
+- Modelo y preprocesador: `artifacts/model_bundle/` (generado, no versionado)
+- Reporte de auditoría: `reports/audit_report.json` (generado)
+
+## Licencia
+
+Este proyecto se distribuye bajo la licencia [MIT](./LICENSE).
+
+## Crédito
+
+Estandarización del proyecto realizada con la skill [`jan-project-standard`](.agents/skills/jan-project-standard/SKILL.md) (estructura, calidad y convenciones).

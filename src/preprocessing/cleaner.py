@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -10,7 +9,6 @@ from sklearn.impute import SimpleImputer
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
-
 
 DEFAULT_DROP_COLUMNS = ["CustomerID", "AdvertisingPlatform", "AdvertisingTool"]
 DEFAULT_TARGET = "Conversion"
@@ -22,7 +20,7 @@ class PreparedData:
     X_test: pd.DataFrame
     y_train: np.ndarray
     y_test: np.ndarray
-    feature_names: List[str]
+    feature_names: list[str]
     preprocessor: ColumnTransformer
     X_train_proc: np.ndarray
     X_test_proc: np.ndarray
@@ -31,7 +29,7 @@ class PreparedData:
 def clean_marketing_data(
     df: pd.DataFrame,
     target: str = DEFAULT_TARGET,
-    drop_columns: Optional[List[str]] = None,
+    drop_columns: list[str] | None = None,
 ) -> pd.DataFrame:
     if target not in df.columns:
         raise ValueError(f"Target column '{target}' not found")
@@ -62,7 +60,9 @@ def clean_marketing_data(
     return cleaned
 
 
-def split_features_target(df: pd.DataFrame, target: str = DEFAULT_TARGET) -> Tuple[pd.DataFrame, pd.Series]:
+def split_features_target(
+    df: pd.DataFrame, target: str = DEFAULT_TARGET
+) -> tuple[pd.DataFrame, pd.Series]:
     if target not in df.columns:
         raise ValueError(f"Target column '{target}' not found")
     X = df.drop(columns=[target])
@@ -96,7 +96,7 @@ def build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
     return preprocessor
 
 
-def get_feature_names(preprocessor: ColumnTransformer) -> List[str]:
+def get_feature_names(preprocessor: ColumnTransformer) -> list[str]:
     names = preprocessor.get_feature_names_out()
     return [str(n) for n in names]
 
@@ -106,7 +106,7 @@ def prepare_data(
     target: str = DEFAULT_TARGET,
     test_size: float = 0.2,
     random_state: int = 42,
-    drop_columns: Optional[List[str]] = None,
+    drop_columns: list[str] | None = None,
 ) -> PreparedData:
     cleaned = clean_marketing_data(df, target=target, drop_columns=drop_columns)
     X, y = split_features_target(cleaned, target=target)
