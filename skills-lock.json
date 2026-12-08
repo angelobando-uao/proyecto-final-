@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "jan-project-standard": {
+      "commit": "0ea4dada6b27b64c4fca470fd025628a6aee425f",
+      "computedHash": "1e0c62e2633d365ce4cf639742988b7e86c5091952564d17f4d689fa8fdeeec1",
+      "skillPath": "skills/jan-project-standard/SKILL.md",
+      "source": "hamsomp3/jan_skills_repository",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
