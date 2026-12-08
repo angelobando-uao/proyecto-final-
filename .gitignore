@@ -3,3 +3,8 @@ __pycache__/
 .pytest_cache/
 *.zip
 tmp_write.py
+
+# Artefactos de modelo pesados (regenerables, no versionar)
+model.h5/
+artifacts/
+.gradio/
