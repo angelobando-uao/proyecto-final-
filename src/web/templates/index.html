@@ -3,67 +3,206 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Marketing AI - Auditoría y Recomendaciones</title>
+  <title>Marketing AI Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <div class="page">
-    <header class="hero">
-      <p class="eyebrow">Proyecto Final · Marketing Intelligence</p>
-      <h1>Plataforma de Métricas y Recomendación de Contenidos</h1>
-      <p class="sub">Carga datos, valida calidad, entrena un modelo transformer tabular y genera recomendaciones para próximas campañas.</p>
-    </header>
-
-    <main class="grid">
-      <section class="card">
-        <h2>1. Cargar métricas</h2>
-        <p class="muted">Usa el dataset del proyecto o sube un CSV con métricas de campaña.</p>
-        <div class="row">
-          <input id="fileInput" type="file" accept=".csv" />
-          <button id="btnLoad" class="btn primary">Cargar y validar</button>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        <div>
+          <div class="brand-name">Marketing AI</div>
+          <div class="brand-sub">Studio de campaña</div>
         </div>
-        <div id="loadStatus" class="status"></div>
-        <div class="kpis" id="kpis"></div>
-      </section>
-
-      <section class="card">
-        <h2>2. Entrenar modelo (Transformer)</h2>
-        <p class="muted">Entrena el modelo tabular transformer sobre los datos cargados/por defecto.</p>
-        <button id="btnTrain" class="btn">Entrenar modelo</button>
-        <div id="trainStatus" class="status"></div>
-        <pre id="metricsBox" class="codebox">Sin entrenamiento aún.</pre>
-      </section>
-
-      <section class="card span-2">
-        <h2>3. Informe e interpretación</h2>
-        <p class="muted">Genera un informe automático de desempeño y señales clave.</p>
-        <button id="btnReport" class="btn primary">Generar informe</button>
-        <div id="reportStatus" class="status"></div>
-        <div class="report-grid">
-          <div>
-            <h3>Resumen</h3>
-            <div id="reportSummary" class="report-box muted">Sin informe.</div>
-          </div>
-          <div>
-            <h3>Rendimiento por canal</h3>
-            <div id="channelTable" class="report-box muted">Sin datos.</div>
+      </div>
+      <nav class="side-nav">
+        <a class="nav-item active" href="#diagnostico" data-scroll="diagnostico"><span class="nav-dot"></span>Diagnóstico URL</a>
+        <a class="nav-item" href="#datos" data-scroll="datos"><span class="nav-dot"></span>Datos y modelo</a>
+        <a class="nav-item" href="#recomendaciones" data-scroll="recomendaciones"><span class="nav-dot"></span>Recomendaciones</a>
+        <a class="nav-item" href="#campanas" data-scroll="campanas"><span class="nav-dot"></span>Textos de campaña</a>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="user-pill" id="userPill">
+          <div class="avatar" id="avatar">?</div>
+          <div class="user-meta">
+            <div class="user-name" id="userName">Sin sesión</div>
+            <div class="user-state" id="userState">Acceso requerido</div>
           </div>
         </div>
+        <button id="btnLogout" class="btn btn-ghost btn-small hidden">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Plataforma de inteligencia de marketing</p>
+          <h1>Diagnostica, decide y redacta tu próxima campaña.</h1>
+          <p class="lede">Analiza una URL real, integra el diagnóstico con tus métricas y genera recomendaciones y textos listos para activar.</p>
+        </div>
+        <div class="topbar-badge" id="sessionBadge">
+          <span class="badge-dot"></span>
+          <span id="sessionBadgeText">Sesión no iniciada</span>
+        </div>
+      </header>
+
+      <section class="card login-card" id="loginSection">
+        <div class="card-head">
+          <div>
+            <p class="card-kicker">Acceso</p>
+            <h2>Inicia sesión para continuar</h2>
+            <p class="muted">Usa tu cuenta para acceder al diagnóstico, métricas y generador de campañas.</p>
+          </div>
+        </div>
+        <form id="loginForm" class="login-form">
+          <label class="field">
+            <span>Usuario</span>
+            <input id="username" type="text" name="username" autocomplete="username" placeholder="admin" required />
+          </label>
+          <label class="field">
+            <span>Contraseña</span>
+            <input id="password" type="password" name="password" autocomplete="current-password" placeholder="••••••••" required />
+          </label>
+          <button type="submit" class="btn btn-primary" id="btnLogin">Entrar</button>
+        </form>
+        <div id="loginStatus" class="status" aria-live="polite"></div>
+        <p class="hint">Credenciales demo: <code>admin</code> / <code>marketing123</code> (configurable por entorno).</p>
       </section>
 
-      <section class="card span-2">
-        <h2>4. Recomendaciones de contenido</h2>
-        <p class="muted">Acciones sugeridas para futuras campañas basadas en métricas y desempeño.</p>
-        <div id="recommendations" class="recs"></div>
-      </section>
+      <div id="appContent" class="app-content locked">
+        <section class="card" id="diagnostico">
+          <div class="card-head row-between">
+            <div>
+              <p class="card-kicker">Paso 1</p>
+              <h2>Diagnóstico por URL</h2>
+              <p class="muted">Pega la URL de tu web o perfil público. Analizamos señales reales de SEO, conversión, analítica y presencia social.</p>
+            </div>
+            <div class="step-pill">Auditoría en vivo</div>
+          </div>
+          <div class="url-row">
+            <label class="field field-grow">
+              <span>URL de la página</span>
+              <input id="urlInput" type="url" placeholder="https://www.ejemplo.com" />
+            </label>
+            <button id="btnAudit" class="btn btn-primary">Generar diagnóstico</button>
+          </div>
+          <div id="auditStatus" class="status" aria-live="polite"></div>
 
-      <section class="card span-2">
-        <h2>Vista previa de datos</h2>
-        <div id="preview" class="table-wrap muted">Carga un dataset para ver la vista previa.</div>
-      </section>
+          <div class="audit-layout">
+            <div class="score-panel">
+              <div class="score-ring" id="scoreRing" style="--score:0;">
+                <div class="score-ring-inner">
+                  <div class="score-value" id="scoreValue">0</div>
+                  <div class="score-label">/ 100</div>
+                </div>
+              </div>
+              <div class="score-meta">
+                <div class="score-grade" id="scoreGrade">Sin diagnóstico</div>
+                <div class="score-url muted" id="scoreUrl">Ingresa una URL para comenzar.</div>
+              </div>
+            </div>
+            <div class="categories-panel">
+              <div class="panel-title">Puntaje por categoría</div>
+              <div id="categoryBars" class="category-bars">
+                <div class="muted small">El desglose aparecerá aquí.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="signals-grid" id="signalsGrid"></div>
+          <div id="auditNotes" class="notes"></div>
+        </section>
+
+        <section class="grid-two" id="datos">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <p class="card-kicker">Paso 2</p>
+                <h2>Métricas de campaña</h2>
+                <p class="muted">Carga tu CSV para integrar métricas históricas al diagnóstico.</p>
+              </div>
+            </div>
+            <div class="row">
+              <input id="fileInput" type="file" accept=".csv" />
+              <button id="btnLoad" class="btn">Cargar y validar</button>
+            </div>
+            <div id="loadStatus" class="status" aria-live="polite"></div>
+            <div class="kpis" id="kpis"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <p class="card-kicker">Paso 3</p>
+                <h2>Modelo predictivo</h2>
+                <p class="muted">Entrena el transformer tabular para estimar probabilidad de conversión.</p>
+              </div>
+            </div>
+            <button id="btnTrain" class="btn">Entrenar modelo</button>
+            <div id="trainStatus" class="status" aria-live="polite"></div>
+            <pre id="metricsBox" class="codebox">Sin entrenamiento aún.</pre>
+          </div>
+        </section>
+
+        <section class="card" id="recomendaciones">
+          <div class="card-head row-between">
+            <div>
+              <p class="card-kicker">Paso 4</p>
+              <h2>Recomendaciones de marketing</h2>
+              <p class="muted">Combinamos el diagnóstico de la URL y tus métricas para priorizar acciones.</p>
+            </div>
+            <button id="btnReport" class="btn btn-primary">Generar informe integrado</button>
+          </div>
+          <div id="reportStatus" class="status" aria-live="polite"></div>
+          <div class="report-grid">
+            <div>
+              <div class="panel-title">Resumen de rendimiento</div>
+              <div id="reportSummary" class="report-box muted">Genera un informe para ver el resumen.</div>
+            </div>
+            <div>
+              <div class="panel-title">Rendimiento por canal</div>
+              <div id="channelTable" class="report-box muted">Sin datos.</div>
+            </div>
+          </div>
+          <div class="panel-title mt-16">Acciones recomendadas</div>
+          <div id="recommendations" class="recs">
+            <div class="muted">Las recomendaciones aparecerán aquí.</div>
+          </div>
+        </section>
+
+        <section class="card" id="campanas">
+          <div class="card-head row-between">
+            <div>
+              <p class="card-kicker">Paso 5</p>
+              <h2>Textos de campaña sugeridos</h2>
+              <p class="muted">Borradores listos para adaptar según el canal y el objetivo detectado.</p>
+            </div>
+            <button id="btnCampaigns" class="btn">Generar textos</button>
+          </div>
+          <div id="campaignStatus" class="status" aria-live="polite"></div>
+          <div id="campaigns" class="campaigns">
+            <div class="muted">Genera un diagnóstico o informe para obtener textos sugeridos.</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Detalle</p>
+              <h2>Vista previa de datos</h2>
+              <p class="muted">Muestra de las filas cargadas para verificación rápida.</p>
+            </div>
+          </div>
+          <div id="preview" class="table-wrap muted">Carga un dataset para ver la vista previa.</div>
+        </section>
+      </div>
+
+      <footer class="footer">Marketing AI Studio · Diagnóstico URL · Métricas · Recomendaciones · Copy de campaña</footer>
     </main>
-
-    <footer class="footer">Módulos: Carga · Limpieza/Preparación · Entrenamiento Transformer · Plataforma Web</footer>
   </div>
   <script src="/static/app.js"></script>
 </body>

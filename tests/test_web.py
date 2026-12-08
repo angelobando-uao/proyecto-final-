@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.web.app import build_app, compute_marketing_report, recommend_content
+from src.web.app import build_app, compute_marketing_report, recommend_content, recommend_from_audit, generate_campaign_texts
 
 
 @pytest.fixture()
@@ -14,12 +14,22 @@ def app_instance(tmp_path, sample_df):
     app = build_app(data_path=csv_path)
     app.config["TESTING"] = True
     app.config["BUNDLE_DIR"] = str(tmp_path / "bundle")
+    app.config["APP_USER"] = "admin"
+    app.config["APP_PASSWORD"] = "marketing123"
     return app
 
 
 @pytest.fixture()
 def client(app_instance):
     with app_instance.test_client() as c:
+        yield c
+
+
+@pytest.fixture()
+def auth_client(app_instance):
+    with app_instance.test_client() as c:
+        res = c.post("/api/login", json={"username": "admin", "password": "marketing123"})
+        assert res.get_json()["ok"] is True
         yield c
 
 
@@ -35,96 +45,129 @@ def test_index_returns_html(client):
     assert b"Marketing" in res.data
 
 
-def test_load_default_path(client):
+def test_session_initially_unauthenticated(client):
+    data = client.get("/api/session").get_json()
+    assert data["ok"] is True
+    assert data["authenticated"] is False
+
+
+def test_login_success(client):
+    res = client.post("/api/login", json={"username": "admin", "password": "marketing123"})
+    data = res.get_json()
+    assert res.status_code == 200
+    assert data["ok"] is True
+    assert data["user"] == "admin"
+
+
+def test_login_failure(client):
+    res = client.post("/api/login", json={"username": "admin", "password": "wrong"})
+    assert res.status_code == 401
+    assert res.get_json()["ok"] is False
+
+
+def test_logout(client):
+    client.post("/api/login", json={"username": "admin", "password": "marketing123"})
+    res = client.post("/api/logout")
+    assert res.get_json()["ok"] is True
+    data = client.get("/api/session").get_json()
+    assert data["authenticated"] is False
+
+
+def test_protected_load_requires_auth(client):
     res = client.post("/api/load", json={})
+    assert res.status_code == 401
+
+
+def test_load_default_path(auth_client):
+    res = auth_client.post("/api/load", json={})
     data = res.get_json()
     assert res.status_code == 200
     assert data["ok"] is True
     assert "summary" in data
 
 
-def test_load_summary_has_rows(client):
-    res = client.post("/api/load", json={})
+def test_load_summary_has_rows(auth_client):
+    res = auth_client.post("/api/load", json={})
     data = res.get_json()
     assert data["summary"]["rows"] > 0
 
 
-def test_load_summary_has_columns(client):
-    res = client.post("/api/load", json={})
+def test_load_summary_has_columns(auth_client):
+    res = auth_client.post("/api/load", json={})
     data = res.get_json()
     assert data["summary"]["columns"] > 0
 
 
-def test_load_summary_has_preview(client):
-    res = client.post("/api/load", json={})
+def test_load_summary_has_preview(auth_client):
+    res = auth_client.post("/api/load", json={})
     data = res.get_json()
     assert isinstance(data["summary"]["preview"], list)
 
 
-def test_load_with_file_upload(client, sample_df):
+def test_load_with_file_upload(auth_client, sample_df):
     buf = io.BytesIO()
     sample_df.to_csv(buf, index=False)
     buf.seek(0)
-    res = client.post("/api/load", data={"file": (buf, "upload.csv")}, content_type="multipart/form-data")
+    res = auth_client.post("/api/load", data={"file": (buf, "upload.csv")}, content_type="multipart/form-data")
     data = res.get_json()
     assert data["ok"] is True
 
 
-def test_load_missing_path_returns_error(client):
-    res = client.post("/api/load", json={"path": "C:/nope/missing.csv"})
+def test_load_missing_path_returns_error(auth_client):
+    res = auth_client.post("/api/load", json={"path": "C:/nope/missing.csv"})
     data = res.get_json()
     assert res.status_code == 400
     assert data["ok"] is False
 
 
-def test_report_default_path(client):
-    res = client.post("/api/report", json={})
+def test_report_default_path(auth_client):
+    res = auth_client.post("/api/report", json={})
     data = res.get_json()
     assert res.status_code == 200
     assert data["ok"] is True
     assert "report" in data
 
 
-def test_report_contains_totals(client):
-    res = client.post("/api/report", json={})
+def test_report_contains_totals(auth_client):
+    res = auth_client.post("/api/report", json={})
     report = res.get_json()["report"]
     assert "total_records" in report
     assert "conversion_rate" in report
 
 
-def test_report_contains_recommendations(client):
-    res = client.post("/api/report", json={})
+def test_report_contains_recommendations(auth_client):
+    res = auth_client.post("/api/report", json={})
     data = res.get_json()
     assert isinstance(data["recommendations"], list)
     assert len(data["recommendations"]) >= 1
 
 
-def test_report_with_uploaded_file(client, sample_df):
+def test_report_with_uploaded_file(auth_client, sample_df):
     buf = io.BytesIO()
     sample_df.to_csv(buf, index=False)
     buf.seek(0)
-    res = client.post("/api/report", data={"file": (buf, "upload.csv")}, content_type="multipart/form-data")
+    res = auth_client.post("/api/report", data={"file": (buf, "upload.csv")}, content_type="multipart/form-data")
     assert res.get_json()["ok"] is True
 
 
-def test_report_with_records(client, sample_df):
+def test_report_with_records(auth_client, sample_df):
     records = sample_df.head(20).to_dict(orient="records")
-    res = client.post("/api/report", json={"records": records})
+    res = auth_client.post("/api/report", json={"records": records})
     assert res.get_json()["ok"] is True
 
 
-def test_report_invalid_path(client):
-    res = client.post("/api/report", json={"path": "Z:/missing.csv"})
+def test_report_invalid_path(auth_client):
+    res = auth_client.post("/api/report", json={"path": "Z:/missing.csv"})
     assert res.status_code == 400
 
 
-def test_predict_without_records_returns_400(client):
-    res = client.post("/api/predict", json={})
+def test_predict_without_records_returns_400(auth_client):
+    res = auth_client.post("/api/predict", json={})
     assert res.status_code == 400
 
 
-def test_train_endpoint(client):
-    res = client.post("/api/train", json={})
+def test_train_endpoint(auth_client):
+    res = auth_client.post("/api/train", json={})
     data = res.get_json()
     assert res.status_code == 200
     assert data["ok"] is True
@@ -132,22 +175,22 @@ def test_train_endpoint(client):
     assert "accuracy" in data["metrics"]
 
 
-def test_train_then_predict_flow(client, sample_df):
-    train_res = client.post("/api/train", json={})
+def test_train_then_predict_flow(auth_client, sample_df):
+    train_res = auth_client.post("/api/train", json={})
     assert train_res.get_json()["ok"] is True
     records = sample_df.drop(columns=["Conversion"]).head(3).to_dict(orient="records")
-    res = client.post("/api/predict", json={"records": records})
+    res = auth_client.post("/api/predict", json={"records": records})
     data = res.get_json()
     assert data["ok"] is True
     assert len(data["probabilities"]) == 3
     assert all(0 <= p <= 1 for p in data["probabilities"])
 
 
-def test_train_with_uploaded_file(client, sample_df):
+def test_train_with_uploaded_file(auth_client, sample_df):
     buf = io.BytesIO()
     sample_df.to_csv(buf, index=False)
     buf.seek(0)
-    res = client.post("/api/train", data={"file": (buf, "u.csv")}, content_type="multipart/form-data")
+    res = auth_client.post("/api/train", data={"file": (buf, "u.csv")}, content_type="multipart/form-data")
     assert res.get_json()["ok"] is True
 
 
@@ -157,7 +200,10 @@ def test_predict_missing_model_returns_error(tmp_path, sample_df):
     app = build_app(data_path=csv_path)
     app.config["TESTING"] = True
     app.config["BUNDLE_DIR"] = str(tmp_path / "no_bundle")
+    app.config["APP_USER"] = "admin"
+    app.config["APP_PASSWORD"] = "marketing123"
     with app.test_client() as c:
+        c.post("/api/login", json={"username": "admin", "password": "marketing123"})
         records = sample_df.drop(columns=["Conversion"]).head(1).to_dict(orient="records")
         res = c.post("/api/predict", json={"records": records})
         assert res.status_code == 400
@@ -236,8 +282,8 @@ def test_report_no_conversion_column(minimal_df):
     assert report["conversions"] == 0
 
 
-def test_load_returns_issues_key(client):
-    data = client.post("/api/load", json={}).get_json()
+def test_load_returns_issues_key(auth_client):
+    data = auth_client.post("/api/load", json={}).get_json()
     assert "issues" in data["summary"]
 
 
@@ -251,3 +297,64 @@ def test_recommend_content_handles_no_channels(minimal_df):
 def test_compute_report_avg_ctr(minimal_df):
     report = compute_marketing_report(minimal_df)
     assert "avg_ctr" in report
+
+
+def test_audit_url_requires_auth(client):
+    res = client.post("/api/audit-url", json={"url": "https://example.com"})
+    assert res.status_code == 401
+
+
+def test_campaign_texts_requires_auth(client):
+    res = client.post("/api/campaign-texts")
+    assert res.status_code == 401
+
+
+def test_audit_url_validation(auth_client):
+    res = auth_client.post("/api/audit-url", json={"url": ""})
+    data = res.get_json()
+    assert res.status_code == 400
+    assert data["ok"] is False
+
+
+def test_audit_url_success_mocked(auth_client, monkeypatch):
+    fake = {
+        "ok": True,
+        "url": "https://example.com",
+        "platform": "example.com",
+        "score": 72.5,
+        "grade": "Bueno",
+        "categories": [{"name": "SEO y metadatos", "score": 70, "weight": 0.2}],
+        "signals": {"ctas": 2, "forms": 1, "tracking": ["Google Analytics / GTM"], "social": ["Instagram"], "https": True, "latency_s": 1.2},
+        "recommendations": [{"priority": "Alta", "title": "Mejorar CTA", "action": "Agregar CTA visible", "why": "Faltan acciones claras"}],
+        "notes": [],
+    }
+    monkeypatch.setattr("src.web.app.audit_url", lambda url: fake)
+    res = auth_client.post("/api/audit-url", json={"url": "https://example.com"})
+    data = res.get_json()
+    assert res.status_code == 200
+    assert data["ok"] is True
+    assert data["audit"]["score"] == 72.5
+    assert isinstance(data["campaign_texts"], list)
+    assert len(data["campaign_texts"]) >= 1
+    assert any(r["title"] == "Mejorar CTA" for r in data["recommendations"])
+
+
+def test_campaign_texts_endpoint(auth_client):
+    res = auth_client.post("/api/campaign-texts")
+    data = res.get_json()
+    assert res.status_code == 200
+    assert data["ok"] is True
+    assert isinstance(data["campaign_texts"], list)
+
+
+def test_recommend_from_audit_maps_fields():
+    audit = {"ok": True, "recommendations": [{"priority": "Alta", "title": "T", "action": "A", "why": "W"}]}
+    recs = recommend_from_audit(audit)
+    assert recs[0]["rationale"] == "W"
+    assert recs[0]["source"] == "diagnostico_url"
+
+
+def test_generate_campaign_texts_returns_items():
+    texts = generate_campaign_texts({"conversion_rate": 5, "channel_performance": [{"channel": "Email", "conversion_rate": 12}]}, {"ok": True, "platform": "miweb.com", "signals": {"tracking": [], "ctas": 0}})
+    assert len(texts) >= 3
+    assert all("headline" in t and "copy" in t and "cta" in t for t in texts)

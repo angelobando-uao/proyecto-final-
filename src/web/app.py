@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import io
 import json
 import os
 from pathlib import Path
@@ -8,11 +7,12 @@ from typing import Any, Dict
 
 import numpy as np
 import pandas as pd
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, session
 
 from src.data.loader import load_marketing_data, get_dataset_summary, validate_marketing_data
 from src.preprocessing.cleaner import clean_marketing_data, prepare_data, transform_new_data, DEFAULT_TARGET
 from src.model.transformer_model import train_transformer, evaluate_model, predict_proba, save_model_bundle, load_model_bundle, TransformerConfig
+from url_audit import audit_url
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -142,12 +142,110 @@ def recommend_content(report: Dict[str, Any], df: pd.DataFrame) -> list[Dict[str
     return recs[:6]
 
 
+def recommend_from_audit(audit: Dict[str, Any]) -> list[Dict[str, str]]:
+    recs: list[Dict[str, str]] = []
+    for r in (audit.get("recommendations") or [])[:6]:
+        recs.append({
+            "title": r.get("title", "Mejora recomendada"),
+            "priority": r.get("priority", "Media"),
+            "action": r.get("action", ""),
+            "rationale": r.get("why", ""),
+            "source": "diagnostico_url",
+        })
+    if not recs and audit.get("ok"):
+        recs.append({
+            "title": "Mantener buenas prácticas",
+            "priority": "Baja",
+            "action": "Monitorea métricas semanalmente y prueba nuevas creatividades.",
+            "rationale": "El diagnóstico no detectó brechas críticas.",
+            "source": "diagnostico_url",
+        })
+    return recs
+
+
+def generate_campaign_texts(report: Dict[str, Any] | None, audit: Dict[str, Any] | None) -> list[Dict[str, str]]:
+    texts: list[Dict[str, str]] = []
+    brand = "tu marca"
+    if audit and audit.get("ok"):
+        brand = (audit.get("platform") or "tu marca").replace("www.", "")
+    best_channel = "digital"
+    if report:
+        channels = report.get("channel_performance") or []
+        if channels:
+            best_channel = channels[0].get("channel", "digital")
+
+    texts.append({
+        "channel": best_channel,
+        "objective": "Awareness",
+        "headline": f"Descubre lo que {brand} puede hacer por ti",
+        "copy": f"En {brand} convertimos visitas en clientes. Conoce nuestra propuesta y da el siguiente paso hoy.",
+        "cta": "Conoce más",
+    })
+    texts.append({
+        "channel": best_channel,
+        "objective": "Consideración",
+        "headline": "Resultados reales, decisiones inteligentes",
+        "copy": "Optimiza tu estrategia con mensajes claros, oferta de valor visible y una experiencia pensada para convertir.",
+        "cta": "Quiero más información",
+    })
+    texts.append({
+        "channel": "Email",
+        "objective": "Conversión",
+        "headline": "¿Listo para mejorar tus resultados?",
+        "copy": f"Hola, vimos tu interés en {brand}. Te compartimos una propuesta personalizada para impulsar tu próxima campaña.",
+        "cta": "Agenda una demo",
+    })
+
+    if audit and audit.get("ok"):
+        signals = audit.get("signals") or {}
+        if not signals.get("tracking"):
+            texts.append({
+                "channel": "Landing/Ads",
+                "objective": "Captura de leads",
+                "headline": "Mide cada clic. Mejora cada campaña.",
+                "copy": "Activa tu medición y convierte datos en decisiones. Empieza con una landing enfocada en un solo objetivo.",
+                "cta": "Empieza ahora",
+            })
+        if signals.get("ctas", 0) == 0:
+            texts.append({
+                "channel": "Web",
+                "objective": "Acción directa",
+                "headline": "Haz que tu visita cuente",
+                "copy": "Una oferta clara y un llamado a la acción visible pueden transformar tu tráfico en oportunidades reales.",
+                "cta": "Contáctanos",
+            })
+
+    if report:
+        cr = report.get("conversion_rate", 0)
+        if cr < 10:
+            texts.append({
+                "channel": "Social Ads",
+                "objective": "Conversión",
+                "headline": "Menos fricción, más conversiones",
+                "copy": "Prueba un mensaje directo con beneficio concreto, prueba social y un CTA único. Mide y ajusta rápido.",
+                "cta": "Probar ahora",
+            })
+    return texts[:6]
+
+
 def build_app(data_path: Path | None = None) -> Flask:
     app = Flask(__name__)
+    app.secret_key = os.environ.get("APP_SECRET_KEY", "dev-secret-key-change-me")
     app.config["DATA_PATH"] = str(data_path or DATA_PATH)
     app.config["BUNDLE_DIR"] = str(BUNDLE_DIR)
     app.config["LAST_REPORT"] = None
     app.config["MODEL_METRICS"] = None
+    app.config["LAST_AUDIT"] = None
+    app.config["APP_USER"] = os.environ.get("APP_USER", "admin")
+    app.config["APP_PASSWORD"] = os.environ.get("APP_PASSWORD", "marketing123")
+
+    def _is_logged_in() -> bool:
+        return bool(session.get("user"))
+
+    def _auth_required():
+        if not _is_logged_in():
+            return jsonify({"ok": False, "error": "No autenticado"}), 401
+        return None
 
     @app.get("/")
     def index():
@@ -157,8 +255,30 @@ def build_app(data_path: Path | None = None) -> Flask:
     def health():
         return jsonify({"status": "ok"})
 
+    @app.get("/api/session")
+    def api_session():
+        return jsonify({"ok": True, "authenticated": _is_logged_in(), "user": session.get("user")})
+
+    @app.post("/api/login")
+    def api_login():
+        payload = request.get_json(silent=True) or {}
+        username = str(payload.get("username", "")).strip()
+        password = str(payload.get("password", ""))
+        if username == app.config["APP_USER"] and password == app.config["APP_PASSWORD"]:
+            session["user"] = username
+            return jsonify({"ok": True, "user": username})
+        return jsonify({"ok": False, "error": "Credenciales inválidas"}), 401
+
+    @app.post("/api/logout")
+    def api_logout():
+        session.pop("user", None)
+        return jsonify({"ok": True})
+
     @app.post("/api/load")
     def api_load():
+        auth = _auth_required()
+        if auth:
+            return auth
         try:
             if "file" in request.files and request.files["file"].filename:
                 file = request.files["file"]
@@ -177,6 +297,9 @@ def build_app(data_path: Path | None = None) -> Flask:
 
     @app.post("/api/train")
     def api_train():
+        auth = _auth_required()
+        if auth:
+            return auth
         try:
             if "file" in request.files and request.files["file"].filename:
                 df = pd.read_csv(request.files["file"])
@@ -204,6 +327,9 @@ def build_app(data_path: Path | None = None) -> Flask:
 
     @app.post("/api/report")
     def api_report():
+        auth = _auth_required()
+        if auth:
+            return auth
         try:
             if "file" in request.files and request.files["file"].filename:
                 df = pd.read_csv(request.files["file"])
@@ -218,12 +344,52 @@ def build_app(data_path: Path | None = None) -> Flask:
             report = compute_marketing_report(cleaned)
             recs = recommend_content(report, cleaned)
             app.config["LAST_REPORT"] = {"report": report, "recommendations": recs}
-            return jsonify({"ok": True, "report": report, "recommendations": recs})
+            texts = generate_campaign_texts(report, app.config.get("LAST_AUDIT"))
+            return jsonify({"ok": True, "report": report, "recommendations": recs, "campaign_texts": texts})
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 400
 
+    @app.post("/api/audit-url")
+    def api_audit_url():
+        auth = _auth_required()
+        if auth:
+            return auth
+        try:
+            payload = request.get_json(silent=True) or {}
+            url = str(payload.get("url", "")).strip()
+            audit = audit_url(url)
+            if not audit.get("ok"):
+                return jsonify(audit), 400
+            app.config["LAST_AUDIT"] = audit
+            audit_recs = recommend_from_audit(audit)
+            texts = generate_campaign_texts(app.config.get("LAST_REPORT", {}).get("report") if app.config.get("LAST_REPORT") else None, audit)
+            # migrate actionable recs into the shared platform recommendations
+            existing = (app.config.get("LAST_REPORT") or {}).get("recommendations") or []
+            merged = list(existing)
+            seen = { (r.get("title"), r.get("action")) for r in merged }
+            for r in audit_recs:
+                key = (r.get("title"), r.get("action"))
+                if key not in seen:
+                    merged.append(r)
+                    seen.add(key)
+            return jsonify({"ok": True, "audit": audit, "recommendations": merged[:10], "campaign_texts": texts})
+        except Exception as e:
+            return jsonify({"ok": False, "error": str(e)}), 400
+
+    @app.post("/api/campaign-texts")
+    def api_campaign_texts():
+        auth = _auth_required()
+        if auth:
+            return auth
+        report = (app.config.get("LAST_REPORT") or {}).get("report")
+        audit = app.config.get("LAST_AUDIT")
+        return jsonify({"ok": True, "campaign_texts": generate_campaign_texts(report, audit)})
+
     @app.post("/api/predict")
     def api_predict():
+        auth = _auth_required()
+        if auth:
+            return auth
         try:
             payload = request.get_json(silent=True) or {}
             records = payload.get("records")
