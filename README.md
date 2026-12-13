@@ -86,6 +86,36 @@ generar un **puntaje 0–100 y recomendaciones priorizadas**.
 - `make audit`
 - `make test`
 - `make run`
+- `make docker-build` / `make docker-up` / `make docker-down` / `make docker-logs`
+
+## Docker
+Empaqueta ambas interfaces en la misma imagen: la web Flask (`src.web.app`) y la Gradio (`interfaz-web.py`).
+
+```bash
+# 1. Configura credenciales (opcional; si faltan, el login devuelve 503)
+cp .env.example .env
+
+# 2. Web Flask en http://localhost:5000
+docker compose up -d --build
+```
+
+Interfaz Gradio (servicio opcional con profile `gradio`) en `http://localhost:7860`:
+```bash
+docker compose --profile gradio up -d gradio
+```
+
+Comandos útiles:
+```bash
+docker compose logs -f web        # logs Flask
+docker compose --profile gradio logs -f gradio   # logs Gradio
+docker compose down               # detener y eliminar
+```
+
+Notas:
+- `.env` se inyecta como variables de entorno (no se copia dentro de la imagen).
+- `./artifacts` (modelo web), `./reports` y `./reportes_pdf` (PDF de Gradio) se montan como volúmenes para persistir datos.
+- La imagen incluye TensorFlow, por lo que el build puede tardar y ocupar varios cientos de MB.
+- La interfaz Gradio usa `marketing_ai_bundle/` incluido en la imagen; el enlace público (`share`) queda desactivado por defecto (`GRADIO_SHARE=0`).
 
 ## API (módulo web)
 - `GET /api/health`

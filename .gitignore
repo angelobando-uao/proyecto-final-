@@ -13,3 +13,6 @@ tmp_write.py
 model.h5/
 artifacts/
 .gradio/
+
+# Reportes PDF generados por la interfaz
+reportes_pdf/
