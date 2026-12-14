@@ -374,3 +374,139 @@ def test_generate_campaign_texts_returns_items():
     texts = generate_campaign_texts({"conversion_rate": 5, "channel_performance": [{"channel": "Email", "conversion_rate": 12}]}, {"ok": True, "platform": "miweb.com", "signals": {"tracking": [], "ctas": 0}})
     assert len(texts) >= 3
     assert all("headline" in t and "copy" in t and "cta" in t for t in texts)
+
+
+@pytest.mark.parametrize("endpoint", ["/api/load", "/api/train", "/api/report"])
+def test_rutas_arbitrarias_rechazadas(auth_client, endpoint):
+    res = auth_client.post(endpoint, json={"path": "C:/Windows/win.ini"})
+    assert res.status_code == 400
+    assert res.get_json()["ok"] is False
+
+
+def test_error_interno_no_se_expone(auth_client, monkeypatch):
+    def boom(_path):
+        raise RuntimeError("detalle interno sensible")
+
+    monkeypatch.setattr("src.web.app.load_marketing_data", boom)
+    res = auth_client.post("/api/load", json={})
+    body = res.get_data(as_text=True)
+    assert res.status_code == 400
+    assert "detalle interno" not in body
+
+
+def test_sesiones_no_comparten_auditoria(app_instance, monkeypatch):
+    fake_audit = {
+        "ok": True,
+        "url": "https://example.com",
+        "platform": "example.com",
+        "score": 60,
+        "grade": "Bueno",
+        "categories": [],
+        "signals": {"ctas": 0, "tracking": [], "social": [], "https": True},
+        "recommendations": [],
+        "notes": [],
+    }
+    monkeypatch.setattr("src.web.app.audit_url", lambda _url: fake_audit)
+    client_a = app_instance.test_client()
+    client_b = app_instance.test_client()
+    for client in (client_a, client_b):
+        res = client.post(
+            "/api/login", json={"username": "admin", "password": "marketing123"}
+        )
+        assert res.get_json()["ok"] is True
+
+    assert client_a.post("/api/audit-url", json={"url": "https://example.com"}).status_code == 200
+    texts_a = client_a.post("/api/campaign-texts").get_json()["campaign_texts"]
+    texts_b = client_b.post("/api/campaign-texts").get_json()["campaign_texts"]
+
+    assert any(t["objective"] == "Captura de leads" for t in texts_a)
+    assert not any(t["objective"] == "Captura de leads" for t in texts_b)
+
+
+def test_login_bloquea_tras_cinco_intentos(client):
+    for _ in range(5):
+        res = client.post(
+            "/api/login",
+            json={"username": "admin", "password": "incorrecta"},
+            environ_base={"REMOTE_ADDR": "10.10.10.10"},
+        )
+        assert res.status_code == 401
+
+    res = client.post(
+        "/api/login",
+        json={"username": "admin", "password": "incorrecta"},
+        environ_base={"REMOTE_ADDR": "10.10.10.10"},
+    )
+    assert res.status_code == 429
+    assert "Retry-After" in res.headers
+
+
+def test_login_bloqueo_es_por_ip(client):
+    for _ in range(5):
+        client.post(
+            "/api/login",
+            json={"username": "admin", "password": "incorrecta"},
+            environ_base={"REMOTE_ADDR": "10.10.10.11"},
+        )
+
+    otro_ip = client.post(
+        "/api/login",
+        json={"username": "admin", "password": "incorrecta"},
+        environ_base={"REMOTE_ADDR": "10.10.10.12"},
+    )
+    assert otro_ip.status_code == 401
+
+    mismo_ip = client.post(
+        "/api/login",
+        json={"username": "otro", "password": "incorrecta"},
+        environ_base={"REMOTE_ADDR": "10.10.10.11"},
+    )
+    assert mismo_ip.status_code == 429
+
+
+def test_login_exitoso_reinicia_contador(client):
+    for _ in range(4):
+        client.post(
+            "/api/login",
+            json={"username": "admin", "password": "incorrecta"},
+            environ_base={"REMOTE_ADDR": "10.10.10.13"},
+        )
+    ok = client.post(
+        "/api/login",
+        json={"username": "admin", "password": "marketing123"},
+        environ_base={"REMOTE_ADDR": "10.10.10.13"},
+    )
+    assert ok.status_code == 200
+
+    despues = client.post(
+        "/api/login",
+        json={"username": "admin", "password": "incorrecta"},
+        environ_base={"REMOTE_ADDR": "10.10.10.13"},
+    )
+    assert despues.status_code == 401
+
+
+def test_cookie_de_sesion_endurecida(client):
+    res = client.post("/api/login", json={"username": "admin", "password": "marketing123"})
+    cookie = res.headers.get("Set-Cookie", "")
+    assert "HttpOnly" in cookie
+    assert "SameSite=Lax" in cookie
+
+
+def test_cookie_secure_configurable(tmp_path, sample_df, monkeypatch):
+    csv_path = tmp_path / "data.csv"
+    sample_df.to_csv(csv_path, index=False)
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", "1")
+    app = build_app(data_path=csv_path)
+    app.config["APP_USER"] = "admin"
+    app.config["APP_PASSWORD"] = "marketing123"
+    with app.test_client() as client:
+        res = client.post("/api/login", json={"username": "admin", "password": "marketing123"})
+        assert "Secure" in res.headers.get("Set-Cookie", "")
+
+
+def test_produccion_exige_app_secret_key(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("APP_SECRET_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="APP_SECRET_KEY"):
+        build_app()
