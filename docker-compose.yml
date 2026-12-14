@@ -1,0 +1,52 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: marketing-ai:latest
+    container_name: marketing-ai-web
+    ports:
+      - "${BIND_IP:-127.0.0.1}:5000:5000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_HOST: "0.0.0.0"
+      APP_PORT: "5000"
+      GUNICORN_WORKERS: "${GUNICORN_WORKERS:-1}"
+      GUNICORN_THREADS: "${GUNICORN_THREADS:-4}"
+    volumes:
+      - ./artifacts:/app/artifacts
+      - ./reports:/app/reports
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  gradio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: marketing-ai:latest
+    container_name: marketing-ai-gradio
+    profiles: ["gradio"]
+    command: ["python", "interfaz-web.py"]
+    ports:
+      - "${BIND_IP:-127.0.0.1}:7860:7860"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      GRADIO_SERVER_NAME: "0.0.0.0"
+      GRADIO_SERVER_PORT: "7860"
+      GRADIO_SHARE: "0"
+    volumes:
+      - ./reportes_pdf:/app/reportes_pdf
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7860/')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    restart: unless-stopped

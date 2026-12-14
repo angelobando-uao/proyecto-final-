@@ -1,0 +1,2 @@
+# Modelos Keras/HDF5 grandes gestionados con Git LFS
+*.h5 filter=lfs diff=lfs merge=lfs -text

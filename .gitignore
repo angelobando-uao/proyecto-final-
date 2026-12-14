@@ -16,15 +16,16 @@ htmlcov/
 .vscode/
 .idea/
 
-# Secretos y artefactos locales
+# Variables de entorno / credenciales
 .env
 .env.*
 !.env.example
+
+# Artefactos de modelo pesados (regenerables, no versionar)
+model.h5
+artifacts/
 .gradio/
 
-# Datos/artefactos generados (regenerables)
-artifacts/
+# Reportes generados por las interfaces
 reports/
-
-# uv (lockfile SÍ se versiona)
-# uv.lock
+reportes_pdf/

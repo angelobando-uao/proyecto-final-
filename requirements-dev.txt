@@ -1,0 +1,7 @@
+# Dependencias solo para desarrollo y pruebas.
+# Instala con: python -m pip install -r requirements-dev.txt
+-r requirements.txt
+
+pre-commit==4.7.0
+pytest==9.2.0
+ruff==0.17.7

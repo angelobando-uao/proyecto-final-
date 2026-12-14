@@ -1,36 +1,41 @@
-.PHONY: help install dev run lint format check test audit clean
+PYTHON ?= python
+DOCKER_COMPOSE ?= docker compose
 
-# Usa uv para garantizar el entorno (macOS/Linux). Sin pip/requirements.txt.
-UV := uv
-PYTHON := $(UV) run python
+.PHONY: help install dev run run-streamlit run-gradio test test-verbose lint format format-check check audit clean docker-build docker-up docker-down docker-logs docker-gradio docker-gradio-down
 
 help: ## Muestra los comandos disponibles
 	@echo "Comandos disponibles:"
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 
-install: ## Sincroniza dependencias (incluye dev)
-	$(UV) sync --dev
+install: ## Instala dependencias de desarrollo
+	$(PYTHON) -m pip install -r requirements-dev.txt
 
 dev: install ## Prepara entorno de desarrollo (deps + pre-commit)
-	$(UV) run pre-commit install
+	$(PYTHON) -m pre_commit install
 
 run: ## Ejecuta la plataforma web (Flask)
 	$(PYTHON) -m src.web.app
 
-lint: ## Lint con Ruff
-	$(UV) run ruff check .
+run-streamlit: ## Ejecuta la web Streamlit
+	$(PYTHON) -m streamlit run streamlit_app.py
 
-format: ## Formatea con Ruff
-	$(UV) run ruff format .
-
-format-check: ## Verifica formato sin modificar
-	$(UV) run ruff format --check .
+run-gradio: ## Ejecuta la interfaz Gradio
+	$(PYTHON) interfaz-web.py
 
 test: ## Ejecuta pruebas (pytest)
-	$(UV) run pytest -q
+	$(PYTHON) -m pytest -q
 
 test-verbose: ## Ejecuta pruebas en modo verbose
-	$(UV) run pytest -v
+	$(PYTHON) -m pytest -v
+
+lint: ## Lint con Ruff
+	$(PYTHON) -m ruff check .
+
+format: ## Formatea con Ruff
+	$(PYTHON) -m ruff format .
+
+format-check: ## Verifica formato sin modificar
+	$(PYTHON) -m ruff format --check .
 
 check: lint format-check test ## Verificación completa (lint + formato + pruebas)
 
@@ -38,5 +43,22 @@ audit: ## Auditoría técnica del proyecto
 	$(PYTHON) scripts/audit.py
 
 clean: ## Limpia artefactos y cachés
-	rm -rf artifacts __pycache__ .pytest_cache .ruff_cache
-	find . -type d -name "__pycache__" -exec rm -rf {} +
+	$(PYTHON) -c "import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ('artifacts', '__pycache__', '.pytest_cache', '.ruff_cache')]"
+
+docker-build: ## Construye la imagen Docker
+	$(DOCKER_COMPOSE) build
+
+docker-up: ## Levanta la web Flask en Docker
+	$(DOCKER_COMPOSE) up -d
+
+docker-down: ## Detiene y elimina los contenedores
+	$(DOCKER_COMPOSE) down
+
+docker-logs: ## Muestra logs del servicio web
+	$(DOCKER_COMPOSE) logs -f web
+
+docker-gradio: ## Levanta Gradio en Docker (profile gradio)
+	$(DOCKER_COMPOSE) --profile gradio up -d gradio
+
+docker-gradio-down: ## Detiene el servicio Gradio
+	$(DOCKER_COMPOSE) --profile gradio down

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -126,27 +127,25 @@ def predict_proba(model, X: np.ndarray) -> np.ndarray:
     return np.asarray(preds).reshape(-1)
 
 
-def save_model_bundle(model, preprocessor, config: TransformerConfig, path: str) -> str:
-    import os
-
+def save_model_bundle(model, preprocessor, config: TransformerConfig, path: str | Path) -> str:
     import joblib
 
-    os.makedirs(path, exist_ok=True)
-    model_path = os.path.join(path, "transformer_model.keras")
+    bundle_dir = Path(path)
+    bundle_dir.mkdir(parents=True, exist_ok=True)
+    model_path = bundle_dir / "transformer_model.keras"
     model.save(model_path)
-    joblib.dump(preprocessor, os.path.join(path, "preprocessor.joblib"))
-    joblib.dump(asdict(config), os.path.join(path, "config.joblib"))
-    return model_path
+    joblib.dump(preprocessor, bundle_dir / "preprocessor.joblib")
+    joblib.dump(asdict(config), bundle_dir / "config.joblib")
+    return str(model_path)
 
 
-def load_model_bundle(path: str):
-    import os
-
+def load_model_bundle(path: str | Path):
     import joblib
 
     tf = _require_tf()
-    model = tf.keras.models.load_model(os.path.join(path, "transformer_model.keras"))
-    preprocessor = joblib.load(os.path.join(path, "preprocessor.joblib"))
-    config_dict = joblib.load(os.path.join(path, "config.joblib"))
+    bundle_dir = Path(path)
+    model = tf.keras.models.load_model(bundle_dir / "transformer_model.keras")
+    preprocessor = joblib.load(bundle_dir / "preprocessor.joblib")
+    config_dict = joblib.load(bundle_dir / "config.joblib")
     config = TransformerConfig(**config_dict)
     return model, preprocessor, config
