@@ -6,15 +6,20 @@ services:
     image: marketing-ai:latest
     container_name: marketing-ai-web
     ports:
-      - "5000:5000"
+      - "${BIND_IP:-127.0.0.1}:5000:5000"
     env_file:
       - path: .env
         required: false
     environment:
-      PORT: "5000"
+      APP_HOST: "0.0.0.0"
+      APP_PORT: "5000"
+      GUNICORN_WORKERS: "${GUNICORN_WORKERS:-1}"
+      GUNICORN_THREADS: "${GUNICORN_THREADS:-4}"
     volumes:
       - ./artifacts:/app/artifacts
       - ./reports:/app/reports
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
 
   gradio:
@@ -26,7 +31,7 @@ services:
     profiles: ["gradio"]
     command: ["python", "interfaz-web.py"]
     ports:
-      - "7860:7860"
+      - "${BIND_IP:-127.0.0.1}:7860:7860"
     env_file:
       - path: .env
         required: false
@@ -36,6 +41,8 @@ services:
       GRADIO_SHARE: "0"
     volumes:
       - ./reportes_pdf:/app/reportes_pdf
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7860/')"]
       interval: 30s
