@@ -11,14 +11,13 @@ from __future__ import annotations
 import ipaddress
 import logging
 import os
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_HOST = "127.0.0.1"
 
 
-def validate_host(value: Optional[str], *, default: str = DEFAULT_HOST) -> str:
+def validate_host(value: str | None, *, default: str = DEFAULT_HOST) -> str:
     """Valida y normaliza una IP de escucha o el alias ``localhost``."""
     host = (value or "").strip()
     if not host:
@@ -28,9 +27,7 @@ def validate_host(value: Optional[str], *, default: str = DEFAULT_HOST) -> str:
     try:
         ip = ipaddress.ip_address(host)
     except ValueError as exc:
-        raise ValueError(
-            f"El host '{host}' no es una IP válida ni 'localhost'."
-        ) from exc
+        raise ValueError(f"El host '{host}' no es una IP válida ni 'localhost'.") from exc
 
     normalized = str(ip)
     if ip.is_unspecified:

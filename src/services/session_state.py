@@ -10,8 +10,9 @@ from __future__ import annotations
 import threading
 import time
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 
 @dataclass
@@ -32,9 +33,7 @@ class SessionStateStore:
 
     def _prune(self, now: float) -> None:
         expired = [
-            key
-            for key, entry in self._entries.items()
-            if now - entry.updated > self.ttl_seconds
+            key for key, entry in self._entries.items() if now - entry.updated > self.ttl_seconds
         ]
         for key in expired:
             self._entries.pop(key, None)

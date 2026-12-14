@@ -1,7 +1,6 @@
 import logging
 
 import pytest
-
 from src.config.network import DEFAULT_HOST, get_bind_host, is_loopback, validate_host
 
 

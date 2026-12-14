@@ -1,7 +1,6 @@
 import io
 
 import pytest
-
 from src.web.app import (
     build_app,
     compute_marketing_report,
@@ -340,8 +339,22 @@ def test_audit_url_success_mocked(auth_client, monkeypatch):
         "score": 72.5,
         "grade": "Bueno",
         "categories": [{"name": "SEO y metadatos", "score": 70, "weight": 0.2}],
-        "signals": {"ctas": 2, "forms": 1, "tracking": ["Google Analytics / GTM"], "social": ["Instagram"], "https": True, "latency_s": 1.2},
-        "recommendations": [{"priority": "Alta", "title": "Mejorar CTA", "action": "Agregar CTA visible", "why": "Faltan acciones claras"}],
+        "signals": {
+            "ctas": 2,
+            "forms": 1,
+            "tracking": ["Google Analytics / GTM"],
+            "social": ["Instagram"],
+            "https": True,
+            "latency_s": 1.2,
+        },
+        "recommendations": [
+            {
+                "priority": "Alta",
+                "title": "Mejorar CTA",
+                "action": "Agregar CTA visible",
+                "why": "Faltan acciones claras",
+            }
+        ],
         "notes": [],
     }
     monkeypatch.setattr("src.web.app.audit_url", lambda url: fake)
@@ -364,14 +377,23 @@ def test_campaign_texts_endpoint(auth_client):
 
 
 def test_recommend_from_audit_maps_fields():
-    audit = {"ok": True, "recommendations": [{"priority": "Alta", "title": "T", "action": "A", "why": "W"}]}
+    audit = {
+        "ok": True,
+        "recommendations": [{"priority": "Alta", "title": "T", "action": "A", "why": "W"}],
+    }
     recs = recommend_from_audit(audit)
     assert recs[0]["rationale"] == "W"
     assert recs[0]["source"] == "diagnostico_url"
 
 
 def test_generate_campaign_texts_returns_items():
-    texts = generate_campaign_texts({"conversion_rate": 5, "channel_performance": [{"channel": "Email", "conversion_rate": 12}]}, {"ok": True, "platform": "miweb.com", "signals": {"tracking": [], "ctas": 0}})
+    texts = generate_campaign_texts(
+        {
+            "conversion_rate": 5,
+            "channel_performance": [{"channel": "Email", "conversion_rate": 12}],
+        },
+        {"ok": True, "platform": "miweb.com", "signals": {"tracking": [], "ctas": 0}},
+    )
     assert len(texts) >= 3
     assert all("headline" in t and "copy" in t and "cta" in t for t in texts)
 
@@ -410,9 +432,7 @@ def test_sesiones_no_comparten_auditoria(app_instance, monkeypatch):
     client_a = app_instance.test_client()
     client_b = app_instance.test_client()
     for client in (client_a, client_b):
-        res = client.post(
-            "/api/login", json={"username": "admin", "password": "marketing123"}
-        )
+        res = client.post("/api/login", json={"username": "admin", "password": "marketing123"})
         assert res.get_json()["ok"] is True
 
     assert client_a.post("/api/audit-url", json={"url": "https://example.com"}).status_code == 200

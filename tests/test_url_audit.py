@@ -1,10 +1,8 @@
 import socket
 
 import pytest
-
 import url_audit
 from url_audit import audit_html, audit_url, render_html
-
 
 GOOD_HTML = """
 <html lang="es"><head>
@@ -86,10 +84,10 @@ class FakeResponse:
         self.encoding = "utf-8"
         self.apparent_encoding = "utf-8"
         self._body = body or (
-            "<html><head><title>Pagina publica de prueba</title>"
-            '<meta name="viewport" content="width=device-width"></head>'
-            "<body><h1>Contenido</h1></body></html>"
-        ).encode("utf-8")
+            b"<html><head><title>Pagina publica de prueba</title>"
+            b'<meta name="viewport" content="width=device-width"></head>'
+            b"<body><h1>Contenido</h1></body></html>"
+        )
 
     @property
     def is_redirect(self):
@@ -179,7 +177,9 @@ def test_redirect_a_ip_interna_rechazado(monkeypatch):
 def test_redirect_a_sitio_publico_aceptado(monkeypatch):
     _mock_public_dns(monkeypatch)
     responses = [
-        FakeResponse(302, {"Location": "https://otro.example/final"}, url="https://public.example/"),
+        FakeResponse(
+            302, {"Location": "https://otro.example/final"}, url="https://public.example/"
+        ),
         FakeResponse(200, {"Content-Type": "text/html"}, url="https://otro.example/final"),
     ]
 

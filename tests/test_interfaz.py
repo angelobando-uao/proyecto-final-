@@ -3,7 +3,6 @@ from pathlib import Path
 
 import pytest
 
-
 ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = ROOT / "interfaz-web.py"
 
@@ -17,24 +16,24 @@ def interfaz():
 
 
 def _inputs():
-    return dict(
-        age=35,
-        gender="Female",
-        income=65000,
-        campaign_channel="Social Media",
-        campaign_type="Conversion",
-        ad_spend=2500,
-        ctr=0.12,
-        conversion_rate=0.08,
-        website_visits=15,
-        pages_per_visit=4.5,
-        time_on_site=6.0,
-        social_shares=20,
-        email_opens=5,
-        email_clicks=2,
-        previous_purchases=2,
-        loyalty_points=1500,
-    )
+    return {
+        "age": 35,
+        "gender": "Female",
+        "income": 65000,
+        "campaign_channel": "Social Media",
+        "campaign_type": "Conversion",
+        "ad_spend": 2500,
+        "ctr": 0.12,
+        "conversion_rate": 0.08,
+        "website_visits": 15,
+        "pages_per_visit": 4.5,
+        "time_on_site": 6.0,
+        "social_shares": 20,
+        "email_opens": 5,
+        "email_clicks": 2,
+        "previous_purchases": 2,
+        "loyalty_points": 1500,
+    }
 
 
 def test_columnas_esperadas_derivan_del_preprocesador(interfaz):

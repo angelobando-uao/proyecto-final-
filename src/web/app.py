@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request, session
+from url_audit import audit_url
 
 from src.config.network import get_bind_host
 from src.data.loader import get_dataset_summary, load_marketing_data, validate_marketing_data
@@ -34,7 +35,6 @@ from src.services.marketing import (
 )
 from src.services.rate_limit import AttemptLimiter
 from src.services.session_state import SessionStateStore
-from url_audit import audit_url
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 load_dotenv(BASE_DIR / ".env")
@@ -143,9 +143,7 @@ def build_app(data_path: Path | None = None) -> Flask:
 
     @app.get("/api/session")
     def api_session():
-        return jsonify(
-            {"ok": True, "authenticated": _is_logged_in(), "user": session.get("user")}
-        )
+        return jsonify({"ok": True, "authenticated": _is_logged_in(), "user": session.get("user")})
 
     @app.post("/api/login")
     def api_login():

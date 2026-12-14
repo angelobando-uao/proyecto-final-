@@ -3,9 +3,7 @@ from src.services.rate_limit import AttemptLimiter
 
 def test_bloquea_al_alcanzar_el_maximo_y_expira():
     ahora = [0.0]
-    limiter = AttemptLimiter(
-        max_attempts=2, window_seconds=10, clock=lambda: ahora[0]
-    )
+    limiter = AttemptLimiter(max_attempts=2, window_seconds=10, clock=lambda: ahora[0])
     assert not limiter.is_limited("clave")
     limiter.register_failure("clave")
     limiter.register_failure("clave")
