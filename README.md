@@ -1,5 +1,10 @@
 # Proyecto Final - Marketing AI (Auditoría + Implementación)
 
+[![Python](https://img.shields.io/badge/python-3.13%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![uv](https://img.shields.io/badge/uv-Astral-DE5FE9?logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
+[![Ruff](https://img.shields.io/badge/ruff-lint%20%2B%20format-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
+
 Plataforma modular para analizar campañas de marketing digital, entrenar un modelo Transformer tabular para predicción de conversión y generar recomendaciones de contenido.
 
 ## Estructura (4 módulos)
@@ -14,13 +19,14 @@ Plataforma modular para analizar campañas de marketing digital, entrenar un mod
    - Interfaz Gradio alternativa (`interfaz-web.py`): simulador que muestra la probabilidad de conversión final con semáforo y recomendación.
 
 ## Auditoría (resumen)
-- **Estado inicial**: script monolítico (`Limpieza de datos.py`) mezclando carga, limpieza, entrenamiento MLP y exportación; sin modularización, sin API/UI, sin pruebas, sin Makefile.
+- **Estado inicial**: script monolítico (`legacy_limpieza_de_datos.py`, antes `Limpieza de datos.py`) mezclando carga, limpieza, entrenamiento MLP y exportación; sin modularización, sin API/UI, sin pruebas, sin Makefile.
 - **Riesgos detectados**: bajo desac acoplamiento, sin validación de entrada, sin reproducibilidad operativa, sin contrato de módulos, sin pruebas automatizadas.
 - **Acción realizada**: refactor a arquitectura modular de 4 módulos + web + tests + auditoría automatizable.
 
 ## Requisitos
-- Python 3.12+ (probado con 3.12)
-- Dependencias en `requirements.txt`
+- Python 3.13+ (fijado en `.python-version`)
+- [`uv`](https://docs.astral.sh/uv/) para gestionar entorno y dependencias (fuente: `pyproject.toml`/`uv.lock`)
+- `requirements.txt` incluido (exportado desde uv) para compatibilidad
 
 ## Configuración de acceso (.env)
 Las credenciales **no** están en el código. Se leen del archivo `.env` (excluido de Git):
@@ -36,23 +42,36 @@ Variables usadas:
 
 ## Instalación
 ```bash
-.venv/Scripts/python.exe -m pip install -r requirements.txt
+uv sync --dev
+uv run pre-commit install   # opcional, recomendado
 ```
 
 ## Ejecución
 ### Auditoría técnica
 ```bash
-.venv/Scripts/python.exe scripts/audit.py
+make audit
+# o: uv run python scripts/audit.py
 ```
 
-### Pruebas (120+)
+### Pruebas (125)
 ```bash
-.venv/Scripts/python.exe -m pytest -q
+make test
+# verbose: make test-verbose
 ```
 
-### Web interactiva (Flask)
+### Web interactiva (Streamlit)
 ```bash
-.venv/Scripts/python.exe -m src.web.app
+uv run streamlit run streamlit_app.py
+```
+Abrir: [http://localhost:8501](http://localhost:8501)
+
+> La configuración de Streamlit está en `.streamlit/config.toml` (localhost, sin telemetría).
+> La lógica de la UI está separada en `src/web/streamlit_logic.py`.
+
+### API web (Flask, alternativa)
+```bash
+make run
+# o: uv run python -m src.web.app
 ```
 Abrir: `http://localhost:5000`
 
@@ -80,13 +99,20 @@ generar un **puntaje 0–100 y recomendaciones priorizadas**.
   requieren su API oficial. El sistema lo advierte en el resultado.
 - Por seguridad se rechazan esquemas no http(s) y direcciones locales/privadas.
 
+## Calidad
+```bash
+make lint          # ruff check
+make format        # ruff format
+make check         # lint + formato + pruebas
+```
 
-## Makefile (Windows/Git Bash)
-- `make install`
-- `make audit`
-- `make test`
-- `make run`
+## Makefile (Windows, Linux y macOS)
+- `make help` — lista comandos
+- `make install` / `make dev`
+- `make lint` / `make format` / `make check`
+- `make test` / `make audit` / `make run` / `make clean`
 - `make docker-build` / `make docker-up` / `make docker-down` / `make docker-logs`
+- `uv run streamlit run streamlit_app.py` — web Streamlit (localhost:8501)
 
 ## Docker
 Empaqueta ambas interfaces en la misma imagen: la web Flask (`src.web.app`) y la Gradio (`interfaz-web.py`).
@@ -130,4 +156,12 @@ Notas:
 - Reporte de auditoría: `reports/audit_report.json`
 
 > **Modelos pesados**: `*.h5` se gestiona con Git LFS (ver `.gitattributes`). Los artefactos
-> regenerables (`model.h5/`, `artifacts/`, `.gradio/`) están excluidos vía `.gitignore`.
+> regenerables (`model.h5`, `artifacts/`, `.gradio/`) están excluidos vía `.gitignore`.
+
+## Licencia
+
+Este proyecto se distribuye bajo la licencia [MIT](./LICENSE).
+
+## Crédito
+
+Estandarización del proyecto realizada con la skill [`jan-project-standard`](.agents/skills/jan-project-standard/SKILL.md) (estructura, calidad y convenciones).

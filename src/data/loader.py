@@ -1,11 +1,10 @@
 from __future__ import annotations
 
 import zipfile
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Optional, Sequence
 
 import pandas as pd
-
 
 REQUIRED_COLUMNS = [
     "Age",
@@ -57,7 +56,7 @@ def _resolve_csv_path(path: str | Path) -> Path:
 
 def load_marketing_data(
     source: str | Path,
-    required_columns: Optional[Sequence[str]] = None,
+    required_columns: Sequence[str] | None = None,
 ) -> pd.DataFrame:
     csv_path = _resolve_csv_path(source)
     if not csv_path.exists():
@@ -93,12 +92,10 @@ def validate_marketing_data(df: pd.DataFrame) -> list[str]:
     for col in REQUIRED_COLUMNS:
         if col not in df.columns:
             issues.append(f"missing column: {col}")
-    if "Age" in df.columns:
-        if (pd.to_numeric(df["Age"], errors="coerce") < 0).any():
-            issues.append("Age contains negative values")
-    if "Income" in df.columns:
-        if (pd.to_numeric(df["Income"], errors="coerce") < 0).any():
-            issues.append("Income contains negative values")
+    if "Age" in df.columns and (pd.to_numeric(df["Age"], errors="coerce") < 0).any():
+        issues.append("Age contains negative values")
+    if "Income" in df.columns and (pd.to_numeric(df["Income"], errors="coerce") < 0).any():
+        issues.append("Income contains negative values")
     for col in ["AdSpend", "ClickThroughRate", "ConversionRate", "TimeOnSite"]:
         if col in df.columns:
             vals = pd.to_numeric(df[col], errors="coerce")

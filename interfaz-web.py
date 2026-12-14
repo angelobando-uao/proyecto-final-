@@ -2,19 +2,18 @@ import os
 from pathlib import Path
 
 # Silenciar mensajes informativos de TensorFlow y oneDNN
-os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
-os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
+os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 
 from dotenv import load_dotenv
 
 # Cargar credenciales y configuración desde .env (nunca se versiona).
 load_dotenv(Path(__file__).resolve().with_name(".env"))
 
+import gradio as gr
 import joblib
 import pandas as pd
 import tensorflow as tf
-import gradio as gr
-
 from url_audit import audit_url, render_html as render_url_audit
 
 # 1. CARGAR ARTEFACTOS (Soporta .h5 o .keras automáticamente)

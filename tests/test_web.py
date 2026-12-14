@@ -1,10 +1,14 @@
 import io
 
-import numpy as np
-import pandas as pd
 import pytest
 
-from src.web.app import build_app, compute_marketing_report, recommend_content, recommend_from_audit, generate_campaign_texts
+from src.web.app import (
+    build_app,
+    compute_marketing_report,
+    generate_campaign_texts,
+    recommend_content,
+    recommend_from_audit,
+)
 
 
 @pytest.fixture()
@@ -108,7 +112,11 @@ def test_load_with_file_upload(auth_client, sample_df):
     buf = io.BytesIO()
     sample_df.to_csv(buf, index=False)
     buf.seek(0)
-    res = auth_client.post("/api/load", data={"file": (buf, "upload.csv")}, content_type="multipart/form-data")
+    res = auth_client.post(
+        "/api/load",
+        data={"file": (buf, "upload.csv")},
+        content_type="multipart/form-data",
+    )
     data = res.get_json()
     assert data["ok"] is True
 
@@ -146,7 +154,11 @@ def test_report_with_uploaded_file(auth_client, sample_df):
     buf = io.BytesIO()
     sample_df.to_csv(buf, index=False)
     buf.seek(0)
-    res = auth_client.post("/api/report", data={"file": (buf, "upload.csv")}, content_type="multipart/form-data")
+    res = auth_client.post(
+        "/api/report",
+        data={"file": (buf, "upload.csv")},
+        content_type="multipart/form-data",
+    )
     assert res.get_json()["ok"] is True
 
 
@@ -190,7 +202,11 @@ def test_train_with_uploaded_file(auth_client, sample_df):
     buf = io.BytesIO()
     sample_df.to_csv(buf, index=False)
     buf.seek(0)
-    res = auth_client.post("/api/train", data={"file": (buf, "u.csv")}, content_type="multipart/form-data")
+    res = auth_client.post(
+        "/api/train",
+        data={"file": (buf, "u.csv")},
+        content_type="multipart/form-data",
+    )
     assert res.get_json()["ok"] is True
 
 

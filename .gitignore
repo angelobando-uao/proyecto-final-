@@ -4,15 +4,28 @@ __pycache__/
 *.zip
 tmp_write.py
 
+# Entornos y cachés
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.py[cod]
+
+# SO / editores
+.DS_Store
+.vscode/
+.idea/
+
 # Variables de entorno / credenciales
 .env
 .env.*
 !.env.example
 
 # Artefactos de modelo pesados (regenerables, no versionar)
-model.h5/
+model.h5
 artifacts/
 .gradio/
 
-# Reportes PDF generados por la interfaz
+# Reportes generados por las interfaces
+reports/
 reportes_pdf/

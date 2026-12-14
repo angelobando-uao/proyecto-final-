@@ -1,7 +1,6 @@
 import numpy as np
 import pandas as pd
 import pytest
-
 from src.preprocessing.cleaner import (
     DEFAULT_TARGET,
     build_preprocessor,
@@ -79,25 +78,27 @@ def test_clean_raises_missing_target(sample_df):
 
 
 def test_clean_raises_empty_after_filter():
-    df = pd.DataFrame({
-        "Age": [-1, -2],
-        "Gender": ["M", "F"],
-        "Income": [100, 200],
-        "CampaignChannel": ["Email", "SEO"],
-        "CampaignType": ["A", "B"],
-        "AdSpend": [1.0, 2.0],
-        "ClickThroughRate": [0.1, 0.2],
-        "ConversionRate": [0.1, 0.2],
-        "WebsiteVisits": [1, 2],
-        "PagesPerVisit": [1.0, 2.0],
-        "TimeOnSite": [1.0, 2.0],
-        "SocialShares": [1, 2],
-        "EmailOpens": [1, 2],
-        "EmailClicks": [1, 2],
-        "PreviousPurchases": [1, 2],
-        "LoyaltyPoints": [1, 2],
-        "Conversion": [1, 0],
-    })
+    df = pd.DataFrame(
+        {
+            "Age": [-1, -2],
+            "Gender": ["M", "F"],
+            "Income": [100, 200],
+            "CampaignChannel": ["Email", "SEO"],
+            "CampaignType": ["A", "B"],
+            "AdSpend": [1.0, 2.0],
+            "ClickThroughRate": [0.1, 0.2],
+            "ConversionRate": [0.1, 0.2],
+            "WebsiteVisits": [1, 2],
+            "PagesPerVisit": [1.0, 2.0],
+            "TimeOnSite": [1.0, 2.0],
+            "SocialShares": [1, 2],
+            "EmailOpens": [1, 2],
+            "EmailClicks": [1, 2],
+            "PreviousPurchases": [1, 2],
+            "LoyaltyPoints": [1, 2],
+            "Conversion": [1, 0],
+        }
+    )
     with pytest.raises(ValueError):
         clean_marketing_data(df)
 
@@ -165,7 +166,8 @@ def test_prepare_data_split_sizes(sample_df):
     prepared = prepare_data(sample_df, test_size=0.25)
     total = len(prepared.y_train) + len(prepared.y_test)
     assert total == len(clean_marketing_data(sample_df))
-    assert len(prepared.y_test) == int(total * 0.25) or abs(len(prepared.y_test) - int(total * 0.25)) <= 1
+    expected = int(total * 0.25)
+    assert len(prepared.y_test) == expected or abs(len(prepared.y_test) - expected) <= 1
 
 
 def test_prepare_data_y_is_binary(sample_df):
