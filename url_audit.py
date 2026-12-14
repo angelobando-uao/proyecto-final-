@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import html as html_lib
 import ipaddress
+import logging
 import re
+import socket
 import time
 from typing import Any, Dict, List, Optional
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 from html.parser import HTMLParser
 
 try:
@@ -56,9 +58,10 @@ TRACKING_PATTERNS = {
     "Twitter/X Pixel": ("static.ads-twitter.com", "twq("),
 }
 
-BLOCKED_HOST_PREFIXES = (
-    "localhost", "127.", "0.0.0.0", "10.", "192.168.", "169.254.", "::1",
-)
+logger = logging.getLogger(__name__)
+
+MAX_REDIRECTS = 5
+REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 
 
 class _AuditParser(HTMLParser):
@@ -154,11 +157,56 @@ def _host(url: str) -> str:
         return ""
 
 
-def _is_blocked(url: str) -> bool:
-    host = _host(url)
-    if not host:
-        return True
-    return any(host == p or host.startswith(p) for p in BLOCKED_HOST_PREFIXES)
+def _parse_literal_ip(host: str) -> Optional[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    """Interpreta literales IPv4/IPv6, incluidos decimal y hexadecimal."""
+    try:
+        return ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    try:
+        packed = socket.inet_aton(host)
+    except OSError:
+        return None
+    return ipaddress.ip_address(packed)
+
+
+def _resolved_ips(
+    host: str, port: Optional[int]
+) -> List[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    """Resuelve el host y devuelve todas sus direcciones IP."""
+    literal = _parse_literal_ip(host)
+    if literal is not None:
+        candidates = [literal]
+    else:
+        try:
+            infos = socket.getaddrinfo(host, port or 443, type=socket.SOCK_STREAM)
+        except socket.gaierror as exc:
+            raise ValueError("No se pudo resolver el dominio de la URL.") from exc
+        candidates = []
+        for info in infos:
+            try:
+                candidates.append(ipaddress.ip_address(info[4][0]))
+            except ValueError as exc:
+                raise ValueError("La URL no parece válida.") from exc
+    if not candidates:
+        raise ValueError("No se pudo resolver el dominio de la URL.")
+    return candidates
+
+
+def _normalize_ip(
+    ip: ipaddress.IPv4Address | ipaddress.IPv6Address,
+) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    """Convierte IPv6 con IPv4 embebida (::ffff:a.b.c.d) a IPv4."""
+    if ip.version == 6 and ip.ipv4_mapped is not None:
+        return ip.ipv4_mapped
+    return ip
+
+
+def _validate_public_host(host: str, port: Optional[int]) -> None:
+    """Rechaza el host si cualquiera de sus IP resueltas no es pública."""
+    for ip in _resolved_ips(host, port):
+        if not _normalize_ip(ip).is_global:
+            raise ValueError("Por seguridad no se permiten direcciones locales o privadas.")
 
 
 def _validate_url(url: str) -> str:
@@ -170,10 +218,18 @@ def _validate_url(url: str) -> str:
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https"):
         raise ValueError("La URL debe usar http o https.")
-    if not parsed.netloc or "." not in parsed.netloc:
+    if not parsed.netloc:
         raise ValueError("La URL no parece válida.")
-    if _is_blocked(url):
-        raise ValueError("Por seguridad no se permiten direcciones locales o privadas.")
+    if parsed.username or parsed.password:
+        raise ValueError("La URL no puede incluir credenciales.")
+    host = (parsed.hostname or "").lower()
+    if not host:
+        raise ValueError("La URL no parece válida.")
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("El puerto de la URL no es válido.") from exc
+    _validate_public_host(host, port)
     return url
 
 
@@ -415,31 +471,62 @@ def audit_html(
 
 
 def audit_url(url: str, timeout: float = 12.0, max_bytes: int = 3_000_000) -> Dict[str, Any]:
+    original = (url or "").strip()
     try:
-        url = _validate_url(url)
-    except ValueError as e:
-        return {"ok": False, "url": url, "error": str(e)}
+        current = _validate_url(original)
+    except ValueError as exc:
+        return {"ok": False, "url": original, "error": str(exc)}
 
     if requests is None:
-        return {"ok": False, "url": url, "error": "La librería 'requests' no está instalada."}
+        return {"ok": False, "url": original, "error": "La librería 'requests' no está instalada."}
 
     started = time.perf_counter()
+    resp = None
     try:
-        resp = requests.get(
-            url,
-            headers={"User-Agent": USER_AGENT, "Accept-Language": "es-ES,es;q=0.9,en;q=0.8"},
-            timeout=timeout,
-            allow_redirects=True,
-            stream=True,
-        )
-    except Exception as e:
-        return {"ok": False, "url": url, "error": f"No se pudo acceder a la URL: {e}"}
+        for _ in range(MAX_REDIRECTS + 1):
+            current = _validate_url(current)
+            resp = requests.get(
+                current,
+                headers={"User-Agent": USER_AGENT, "Accept-Language": "es-ES,es;q=0.9,en;q=0.8"},
+                timeout=timeout,
+                allow_redirects=False,
+                stream=True,
+            )
+            if resp.status_code in REDIRECT_STATUSES:
+                location = resp.headers.get("Location")
+                resp.close()
+                resp = None
+                if not location:
+                    return {
+                        "ok": False,
+                        "url": original,
+                        "error": "El servidor remoto devolvió una redirección inválida.",
+                    }
+                current = urljoin(current, location)
+                continue
+            break
+        else:
+            return {
+                "ok": False,
+                "url": original,
+                "error": "Se superó el límite de redirecciones permitido.",
+            }
+    except ValueError as exc:
+        return {"ok": False, "url": original, "error": str(exc)}
+    except Exception:
+        logger.exception("Error de red al auditar la URL %s", original)
+        return {"ok": False, "url": original, "error": "No se pudo acceder a la URL."}
+
+    if resp is None:
+        return {"ok": False, "url": original, "error": "No se pudo acceder a la URL."}
 
     content_type = (resp.headers.get("Content-Type") or "").lower()
     if resp.status_code >= 400:
-        return {"ok": False, "url": url, "error": f"El servidor respondió HTTP {resp.status_code}."}
+        resp.close()
+        return {"ok": False, "url": original, "error": "El servidor remoto respondió con un error."}
     if content_type and "html" not in content_type and "xml" not in content_type:
-        return {"ok": False, "url": url, "error": f"El contenido no es HTML (Content-Type: {content_type})."}
+        resp.close()
+        return {"ok": False, "url": original, "error": "El contenido de la URL no es HTML."}
 
     chunks = []
     total = 0
@@ -451,15 +538,16 @@ def audit_url(url: str, timeout: float = 12.0, max_bytes: int = 3_000_000) -> Di
             total += len(chunk)
             if total >= max_bytes:
                 break
-    except Exception as e:
-        return {"ok": False, "url": url, "error": f"Error leyendo la página: {e}"}
+    except Exception:
+        logger.exception("Error leyendo el contenido de la URL %s", current)
+        return {"ok": False, "url": original, "error": "No se pudo leer el contenido de la URL."}
     finally:
         resp.close()
 
     latency = time.perf_counter() - started
     encoding = resp.encoding or resp.apparent_encoding or "utf-8"
     text = b"".join(chunks).decode(encoding, errors="replace")
-    return audit_html(text, resp.url or url, latency_s=latency, size_bytes=total)
+    return audit_html(text, resp.url or current, latency_s=latency, size_bytes=total)
 
 
 def render_html(audit: Dict[str, Any]) -> str:
