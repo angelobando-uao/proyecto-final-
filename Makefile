@@ -1,13 +1,7 @@
-ifeq ($(OS),Windows_NT)
-    DEFAULT_PYTHON := $(if $(wildcard .venv/Scripts/python.exe),.venv/Scripts/python.exe,python)
-else
-    DEFAULT_PYTHON := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
-endif
-
-PYTHON ?= $(DEFAULT_PYTHON)
+PYTHON ?= python
 DOCKER_COMPOSE ?= docker compose
 
-.PHONY: help install dev run test test-verbose lint format format-check check audit clean docker-build docker-up docker-down docker-logs docker-gradio docker-gradio-down
+.PHONY: help install dev run run-streamlit run-gradio test test-verbose lint format format-check check audit clean docker-build docker-up docker-down docker-logs docker-gradio docker-gradio-down
 
 help: ## Muestra los comandos disponibles
 	@echo "Comandos disponibles:"
@@ -21,6 +15,12 @@ dev: install ## Prepara entorno de desarrollo (deps + pre-commit)
 
 run: ## Ejecuta la plataforma web (Flask)
 	$(PYTHON) -m src.web.app
+
+run-streamlit: ## Ejecuta la web Streamlit
+	$(PYTHON) -m streamlit run streamlit_app.py
+
+run-gradio: ## Ejecuta la interfaz Gradio
+	$(PYTHON) interfaz-web.py
 
 test: ## Ejecuta pruebas (pytest)
 	$(PYTHON) -m pytest -q
