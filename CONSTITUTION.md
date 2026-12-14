@@ -162,7 +162,7 @@ git push
 | 2026-12-08 | Fijar Python 3.13 en `.python-version` | Alinear entorno con la versión disponible y el estándar |
 | 2026-12-08 | Adoptar licencia MIT y `CONSTITUTION.md` como fuente única de verdad | Claridad legal y operativa |
 | 2026-12-08 | Ejecutar la funcionalidad web con Streamlit (`streamlit_app.py`) y lógica separada en `src/web/streamlit_logic.py`; conservar `.streamlit/config.toml` (localhost, sin telemetría) | UI interactiva simple y mantenible; separación UI/lógica testeable |
-| 2026-12-08 | Usar la skill `developing-with-streamlit` como complemento de `jan-project-standard` para la UI web | Lineamientos consistentes de Streamlit (lógica separada, config local sin telemetría) |
+| 2026-12-08 | Separar la lógica de Streamlit de la UI (`src/web/streamlit_logic.py`) | Lineamientos consistentes de Streamlit (lógica separada, config local sin telemetría) |
 
 ## 10. Notas y tareas pendientes
 
@@ -175,5 +175,5 @@ git push
 
 > Configuración específica de la máquina local. **NO incluir en commits.**
 
-Si se desea identidad Git automática por carpeta, usar `includeIf` en `~/.gitconfig`
-(ver skill `jan-project-standard` → `references/git-identity.md`). No se aplica por defecto.
+Si se desea identidad Git automática por carpeta, usar `includeIf` en `~/.gitconfig`.
+No se aplica por defecto.

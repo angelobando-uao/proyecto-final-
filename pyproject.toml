@@ -43,7 +43,6 @@ line-length = 100
 target-version = "py313"
 src = ["src", "tests"]
 extend-exclude = [
-    ".agents",
     "legacy_limpieza_de_datos.py",
     "marketing_ai_bundle",
     "interfaz-web.py",

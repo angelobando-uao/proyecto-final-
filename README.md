@@ -164,4 +164,4 @@ Este proyecto se distribuye bajo la licencia [MIT](./LICENSE).
 
 ## Crédito
 
-Estandarización del proyecto realizada con la skill [`jan-project-standard`](.agents/skills/jan-project-standard/SKILL.md) (estructura, calidad y convenciones).
+Proyecto académico de la Universidad Autónoma de Occidente (UAO).
