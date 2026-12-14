@@ -10,6 +10,7 @@ import pandas as pd
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request, session
 
+from src.config.network import get_bind_host
 from src.data.loader import get_dataset_summary, load_marketing_data, validate_marketing_data
 from src.model.transformer_model import (
     TransformerConfig,
@@ -370,5 +371,6 @@ def build_app(data_path: Path | None = None) -> Flask:
 app = build_app()
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", "5000"))
-    app.run(host="0.0.0.0", port=port, debug=False)
+    host = get_bind_host("APP_HOST")
+    port = int(os.environ.get("APP_PORT", os.environ.get("PORT", "5000")))
+    app.run(host=host, port=port, debug=False)

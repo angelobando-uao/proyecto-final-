@@ -14,6 +14,7 @@ import gradio as gr
 import joblib
 import pandas as pd
 import tensorflow as tf
+from src.config.network import get_bind_host
 from url_audit import audit_url, render_html as render_url_audit
 
 # 1. CARGAR ARTEFACTOS (Soporta .h5 o .keras automáticamente)
@@ -216,7 +217,7 @@ if __name__ == "__main__":
     # Por defecto se sirve en local; activa el enlace público con GRADIO_SHARE=1.
     share = os.environ.get("GRADIO_SHARE", "0").lower() in ("1", "true", "yes")
     launch_kwargs = {
-        "server_name": os.environ.get("GRADIO_SERVER_NAME", "127.0.0.1"),
+        "server_name": get_bind_host("GRADIO_SERVER_NAME"),
         "share": share,
         "inbrowser": True,
         "auth": credenciales_auth(),
