@@ -18,12 +18,12 @@ from src.config.network import get_bind_host
 from url_audit import audit_url, render_html as render_url_audit
 
 # 1. CARGAR ARTEFACTOS (Soporta .h5 o .keras automáticamente)
-BUNDLE_DIR = 'marketing_ai_bundle'
-preprocessor = joblib.load(os.path.join(BUNDLE_DIR, 'preprocessor.joblib'))
+BUNDLE_DIR = Path(__file__).resolve().parent / "marketing_ai_bundle"
+preprocessor = joblib.load(BUNDLE_DIR / "preprocessor.joblib")
 
-ruta_h5 = os.path.join(BUNDLE_DIR, 'marketing_dl_model.h5')
-ruta_keras = os.path.join(BUNDLE_DIR, 'marketing_dl_model.keras')
-model = tf.keras.models.load_model(ruta_h5 if os.path.exists(ruta_h5) else ruta_keras)
+ruta_h5 = BUNDLE_DIR / "marketing_dl_model.h5"
+ruta_keras = BUNDLE_DIR / "marketing_dl_model.keras"
+model = tf.keras.models.load_model(ruta_h5 if ruta_h5.exists() else ruta_keras)
 
 # Extraer dinámicamente las columnas exactas que espera el preprocesador
 COLUMNAS_ESPERADAS = list(preprocessor.feature_names_in_)
